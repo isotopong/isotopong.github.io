@@ -153,9 +153,16 @@
                     <p class="font-arcade text-xl sm:text-2xl leading-tight text-slate-800 tracking-wide text-center md:text-left">
                         キミだけのオリジナルファイターで<br>バトルに挑め！
                     </p>
-                    <button id="btn-to-story" class="btn-arcade font-arcade text-2xl sm:text-3xl bg-gradient-to-b from-amber-300 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 py-3.5 px-6 rounded-2xl border-4 border-slate-900 tracking-wider w-full">
-                        📖 ストーリー
-                    </button>
+                    <div class="flex items-center gap-2.5 w-full">
+                        <button id="btn-to-story" class="btn-arcade font-arcade text-2xl sm:text-3xl bg-gradient-to-b from-amber-300 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 py-3.5 px-5 rounded-2xl border-4 border-slate-900 tracking-wider flex-1 whitespace-nowrap">
+                            📖 ストーリー
+                        </button>
+                        <div class="bg-amber-100 border-2 border-amber-500 rounded-xl px-2.5 py-1 text-center leading-tight shrink-0 shadow-sm">
+                            <div class="font-black text-sm text-rose-600 leading-none mb-0.5">←</div>
+                            <div class="font-black text-xs text-rose-600">初めての方は</div>
+                            <div class="font-arcade text-xs text-slate-900">まずはここから！</div>
+                        </div>
+                    </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button id="btn-to-solo" class="btn-arcade font-arcade text-lg sm:text-xl bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white py-3.5 px-3 rounded-2xl border-4 border-slate-900 tracking-wide relative">
                             ⚔️ ひとりで<br>バトる
@@ -712,19 +719,62 @@
         </div>
     </div>
 
-    <!-- 設定モーダル（BGM音量） -->
+    <!-- 設定モーダル（BGM音量・実績削除） -->
     <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-arcade text-2xl text-slate-900">⚙️ 設定</h3>
                 <button type="button" id="btn-close-settings" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-black px-3 py-1 rounded-xl border-2 border-slate-400 text-sm">とじる</button>
             </div>
-            <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="font-black text-sm text-slate-900">🎵 BGMの大きさ</span>
-                    <span id="bgm-volume-label" class="font-black text-sm text-amber-600">35%</span>
+            <div class="space-y-3">
+                <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-black text-sm text-slate-900">🎵 BGMの大きさ</span>
+                        <span id="bgm-volume-label" class="font-black text-sm text-amber-600">35%</span>
+                    </div>
+                    <input type="range" id="slider-bgm-volume" min="0" max="100" value="35" class="stat-slider w-full">
                 </div>
-                <input type="range" id="slider-bgm-volume" min="0" max="100" value="35" class="stat-slider w-full">
+                <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4">
+                    <div class="font-black text-sm text-rose-800 mb-1">⚠️ データ管理</div>
+                    <p class="text-[11px] font-bold text-rose-700 mb-2.5">解除した実績と獲得した二つ名をすべて初期化します。</p>
+                    <button type="button" id="btn-open-reset-ach-1" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-black text-sm py-2 rounded-xl border-2 border-slate-900 shadow-sm transition">
+                        🗑 実績をすべて削除する
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 実績削除確認モーダル（1段階目） -->
+    <div id="reset-ach-modal-1" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-rose-600 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="text-4xl mb-2">⚠️</div>
+            <div class="font-arcade text-xl text-rose-600 mb-2">実績削除の確認 (1/2)</div>
+            <p class="text-sm font-bold text-slate-800 mb-5 leading-relaxed">
+                解除した実績と、獲得した二つ名が<br>
+                <span class="text-rose-600 font-black">すべて削除</span>されます。<br>
+                よろしいですか？
+            </p>
+            <div class="flex gap-3">
+                <button type="button" id="btn-reset-ach-1-next" class="flex-1 btn-arcade font-arcade text-sm bg-rose-500 hover:bg-rose-400 text-white py-2.5 rounded-xl border-3 border-slate-900">つぎへ進む</button>
+                <button type="button" id="btn-reset-ach-1-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-sm py-2.5 rounded-xl border-2 border-slate-400">やめとく</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 実績削除確認モーダル（2段階目・最終確認） -->
+    <div id="reset-ach-modal-2" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="text-4xl mb-2">🚨</div>
+            <div class="font-arcade text-xl text-rose-700 mb-2">最終確認 (2/2)</div>
+            <p class="text-sm font-black text-slate-900 mb-5 leading-relaxed">
+                削除した実績・二つ名は<br>
+                <span class="underline decoration-rose-500 decoration-2 text-rose-600">二度と元に戻せません！</span><br>
+                本当にすべて削除しますか？
+            </p>
+            <div class="flex gap-3">
+                <button type="button" id="btn-reset-ach-2-ok" class="flex-1 btn-arcade font-arcade text-sm bg-rose-700 hover:bg-rose-600 text-white py-2.5 rounded-xl border-3 border-slate-900">完全に削除する</button>
+                <button type="button" id="btn-reset-ach-2-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-sm py-2.5 rounded-xl border-2 border-slate-400">キャンセル</button>
             </div>
         </div>
     </div>
@@ -1316,6 +1366,76 @@ let playerData = fighterRoster[0];
 let selectingSlot = 0;
 let editingFighterId = null;
 let pendingDeleteId = null;
+
+// つくったファイター一覧の描画（ストーリーで作ったファイターも含め編集・削除可能）
+function renderFighterList() {
+    const grid = document.getElementById('fighter-list-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const customFighters = fighterRoster.filter(f => !f.isDefault);
+    if (customFighters.length === 0) {
+        grid.innerHTML = `
+            <div class="col-span-full flex flex-col items-center justify-center py-16 text-slate-500 font-bold gap-3">
+                <div class="text-5xl">🎨</div>
+                <p class="text-lg">まだオリジナルファイターがいません</p>
+                <p class="text-sm">「＋ あたらしくつくる」またはストーリーモードで作成すると、ここに表示されます。</p>
+            </div>
+        `;
+        return;
+    }
+
+    customFighters.forEach(f => {
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const isCurrent = f.id === selectedP1Id;
+        const card = document.createElement('div');
+        card.className = `bg-white border-4 ${isCurrent ? 'border-amber-500 ring-4 ring-amber-200' : 'border-slate-900'} rounded-2xl p-3 flex flex-col items-center gap-2 shadow-sm`;
+        card.innerHTML = `
+            <div class="relative w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
+                ${isCurrent ? '<span class="absolute top-1.5 left-1.5 bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-900">使用中</span>' : ''}
+                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-arcade text-base text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+            <div class="text-[11px] font-bold text-slate-600">HP:${f.hp} / 攻:${f.atk} / 速:${f.spd || 100}</div>
+            <div class="w-full flex flex-col gap-1.5 mt-1">
+                <button type="button" class="btn-use w-full py-1.5 rounded-xl font-black text-xs border-2 border-slate-900 transition ${isCurrent ? 'bg-amber-300 text-slate-900' : 'bg-emerald-500 hover:bg-emerald-400 text-white'}">
+                    ${isCurrent ? '✅ 選択中' : 'このファイターを使う'}
+                </button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" class="btn-edit bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs py-1.5 rounded-xl border-2 border-sky-400 transition">
+                        ✏️ 編集
+                    </button>
+                    <button type="button" class="btn-del bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs py-1.5 rounded-xl border-2 border-rose-400 transition">
+                        🗑 削除
+                    </button>
+                </div>
+            </div>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = getFallbackFighterImage(f);
+        };
+        card.querySelector('.btn-use').addEventListener('click', () => {
+            selectedP1Id = f.id;
+            playerData = f;
+            renderFighterList();
+            showToast(`「${f.name}」をマイファイターに設定しました！`);
+        });
+        card.querySelector('.btn-edit').addEventListener('click', () => {
+            storyReturnToPrebattle = false;
+            storyReturnToStory = false;
+            editingFighterId = f.id;
+            showScreen('screen-creator');
+        });
+        card.querySelector('.btn-del').addEventListener('click', () => {
+            pendingDeleteId = f.id;
+            document.getElementById('delete-confirm-modal').classList.remove('hidden');
+        });
+        grid.appendChild(card);
+    });
+}
 
 // マルチプレイ状態
 let isMultiMode = false;
@@ -3571,6 +3691,102 @@ document.getElementById('btn-to-multi').addEventListener('click', () => {
     showScreen('screen-multi-menu');
 });
 document.getElementById('btn-multi-back').addEventListener('click', () => showScreen('screen-title'));
+
+function generateRoomCode() {
+    return String(Math.floor(10000 + Math.random() * 90000));
+}
+
+function openMultiChannel(code) {
+    if (multiChannel) {
+        try { multiChannel.close(); } catch (e) {}
+        multiChannel = null;
+    }
+    multiRoomCode = code;
+    if (typeof BroadcastChannel === 'undefined') {
+        showToast('このブラウザはマルチ通信に対応していません');
+        return;
+    }
+    multiChannel = new BroadcastChannel(`original_fighters_room_${code}`);
+    multiChannel.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'join' && isRoomHost) {
+            let assigned = -1;
+            for (let i = 1; i < 4; i++) {
+                if (!multiConnected[i] && !multiRemovedSlots[i]) {
+                    assigned = i;
+                    break;
+                }
+            }
+            if (assigned === -1) return;
+            multiConnected[assigned] = true;
+            multiReady[assigned] = false;
+            multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
+            multiChannel.postMessage({
+                type: 'joined',
+                joinerId: msg.joinerId,
+                slot: assigned,
+                selectedSlotIds,
+                multiReady,
+                multiConnected,
+                multiRemovedSlots,
+                multiProfiles,
+                battlePlayerCount,
+                stageKey: selectedStageKey
+            });
+            renderSelectScreen();
+            showToast(`${assigned + 1}P が参加しました！`);
+        } else if (msg.type === 'joined' && !isRoomHost) {
+            if (msg.joinerId === window._myJoinerId) {
+                mySlotIndex = msg.slot;
+            }
+            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+            if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+            if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+            if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+            if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+            if (msg.stageKey) selectedStageKey = msg.stageKey;
+            renderSelectScreen();
+        } else if (msg.type === 'sync') {
+            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+            if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+            if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+            if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+            if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+            renderSelectScreen();
+        } else if (msg.type === 'pick') {
+            if (typeof msg.slot === 'number' && msg.fighterId) {
+                selectedSlotIds[msg.slot] = msg.fighterId;
+                renderSelectScreen();
+            }
+        } else if (msg.type === 'ready') {
+            if (typeof msg.slot === 'number') {
+                multiReady[msg.slot] = Boolean(msg.ready);
+                renderSelectScreen();
+            }
+        } else if (msg.type === 'stage-pick') {
+            if (msg.stageKey) {
+                selectedStageKey = msg.stageKey;
+                renderStageSelectScreen();
+            }
+        } else if (msg.type === 'goto-stage') {
+            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+            if (msg.stageKey) selectedStageKey = msg.stageKey;
+            showScreen('screen-stage-select');
+        } else if (msg.type === 'start') {
+            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+            isStoryBattle = false;
+            currentBattleBgKey = msg.stageKey || null;
+            showScreen('screen-battle');
+        }
+    };
+}
+
 document.getElementById('btn-create-room').addEventListener('click', () => {
     isMultiMode = true;
     isRoomHost = true;
@@ -3736,7 +3952,8 @@ document.getElementById('btn-creator-back').addEventListener('click', () => {
     }
     if (storyReturnToStory) {
         storyReturnToStory = false;
-        showScreen('screen-story');
+        isStoryMode = false;
+        showScreen('screen-title');
         return;
     }
     showScreen('screen-creator-menu');
@@ -3838,6 +4055,42 @@ bgmSlider.addEventListener('input', () => {
     const val = Number(bgmSlider.value);
     bgmLabel.textContent = `${val}%`;
     BGM.setVolume(val / 100);
+});
+
+// 実績削除（厳重な2段階確認）
+const resetAchModal1 = document.getElementById('reset-ach-modal-1');
+const resetAchModal2 = document.getElementById('reset-ach-modal-2');
+
+document.getElementById('btn-open-reset-ach-1').addEventListener('click', () => {
+    resetAchModal1.classList.remove('hidden');
+});
+document.getElementById('btn-reset-ach-1-cancel').addEventListener('click', () => {
+    resetAchModal1.classList.add('hidden');
+});
+document.getElementById('btn-reset-ach-1-next').addEventListener('click', () => {
+    resetAchModal1.classList.add('hidden');
+    resetAchModal2.classList.remove('hidden');
+});
+document.getElementById('btn-reset-ach-2-cancel').addEventListener('click', () => {
+    resetAchModal2.classList.add('hidden');
+});
+document.getElementById('btn-reset-ach-2-ok').addEventListener('click', () => {
+    playerProfile.unlockedKeys = [];
+    playerProfile.unlockedUppers = [...INITIAL_UPPERS];
+    playerProfile.unlockedLowers = [...INITIAL_LOWERS];
+    playerProfile.createdTypes = [];
+    if (!playerProfile.unlockedUppers.includes(playerProfile.upper)) {
+        playerProfile.upper = INITIAL_UPPERS[0];
+    }
+    if (!playerProfile.unlockedLowers.includes(playerProfile.lower)) {
+        playerProfile.lower = INITIAL_LOWERS[0];
+    }
+    pendingStoryUnlocks = [];
+    pendingGeneralUnlocks = [];
+    saveProfile();
+    resetAchModal2.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+    showToast('実績と獲得した二つ名をすべて削除しました');
 });
 
 // プロフィール編集モーダル
