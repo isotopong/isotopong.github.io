@@ -3478,6 +3478,24 @@ function battleLoop(now) {
             f.update(dt, target);
         });
 
+        if (isMultiMode && multiChannel && battleState === 'fight' && p1) {
+            multiChannel.postMessage({
+                type: 'battle-state',
+                slot: mySlotIndex,
+                x: p1.x,
+                y: p1.y,
+                vx: p1.vx,
+                vy: p1.vy,
+                facing: p1.facing,
+                hp: p1.hp,
+                attackAnim: p1.attackAnim,
+                attackDir: p1.attackDir,
+                appealTimer: p1.appealTimer,
+                specialHolding: p1.specialHolding,
+                punchBoostLevel: p1.punchBoostLevel
+            });
+        }
+
         for (let i = bullets.length - 1; i >= 0; i--) {
             const b = bullets[i];
             b.x += (b.vx || 0) * dt;
@@ -3740,6 +3758,7 @@ function openMultiChannel(code) {
         } else if (msg.type === 'joined' && !isRoomHost) {
             if (msg.joinerId === window._myJoinerId) {
                 mySlotIndex = msg.slot;
+                window._multiJoinedConfirmed = true;
             }
             if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
             if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
@@ -3765,6 +3784,17 @@ function openMultiChannel(code) {
         } else if (msg.type === 'ready') {
             if (typeof msg.slot === 'number') {
                 multiReady[msg.slot] = Boolean(msg.ready);
+                if (isRoomHost) {
+                    multiChannel.postMessage({
+                        type: 'sync',
+                        selectedSlotIds,
+                        multiReady,
+                        multiConnected,
+                        multiRemovedSlots,
+                        multiProfiles,
+                        battlePlayerCount
+                    });
+                }
                 renderSelectScreen();
             }
         } else if (msg.type === 'stage-pick') {
@@ -3783,6 +3813,21 @@ function openMultiChannel(code) {
             isStoryBattle = false;
             currentBattleBgKey = msg.stageKey || null;
             showScreen('screen-battle');
+        } else if (msg.type === 'battle-state' && battleState === 'fight') {
+            const target = fighters[msg.slot];
+            if (target && target !== p1) {
+                target.x = msg.x;
+                target.y = msg.y;
+                target.vx = msg.vx;
+                target.vy = msg.vy;
+                target.facing = msg.facing;
+                target.hp = msg.hp;
+                target.attackAnim = msg.attackAnim;
+                target.attackDir = msg.attackDir;
+                target.appealTimer = msg.appealTimer;
+                target.specialHolding = msg.specialHolding;
+                target.punchBoostLevel = msg.punchBoostLevel;
+            }
         }
     };
 }
@@ -3819,24 +3864,42 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     isRoomHost = false;
     mySlotIndex = 1;
     window._myJoinerId = genId();
+    window._multiJoinedConfirmed = false;
     multiReady = [false, false, false, false];
     multiConnected = [true, true, false, false];
     multiRemovedSlots = [false, false, false, false];
     battlePlayerCount = 4;
     openMultiChannel(code);
-    multiChannel.postMessage({
-        type: 'join',
-        joinerId: window._myJoinerId,
-        profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
-    });
+    const sendJoin = () => {
+        if (!isMultiMode || isRoomHost || window._multiJoinedConfirmed || !multiChannel) return;
+        multiChannel.postMessage({
+            type: 'join',
+            joinerId: window._myJoinerId,
+            profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
+        });
+    };
+    sendJoin();
+    setTimeout(sendJoin, 300);
+    setTimeout(sendJoin, 800);
     showScreen('screen-select');
-    showToast(`部屋 ${code} に参加しました！`);
+    showToast(`部屋 ${code} に接続中…`);
 });
 document.getElementById('btn-ready-toggle').addEventListener('click', () => {
     if (!isMultiMode) return;
     multiReady[mySlotIndex] = !multiReady[mySlotIndex];
     if (multiChannel) {
         multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
+        if (isRoomHost) {
+            multiChannel.postMessage({
+                type: 'sync',
+                selectedSlotIds,
+                multiReady,
+                multiConnected,
+                multiRemovedSlots,
+                multiProfiles,
+                battlePlayerCount
+            });
+        }
     }
     renderSelectScreen();
 });
@@ -4201,6 +4264,7 @@ document.getElementById('btn-save-profile').addEventListener('click', () => {
 updateTitlePreview();
 updateTitleLockUI();
 preloadAllStageBackgrounds();
+BGM.play('menu');
 </script>
 </body>
 </html>
