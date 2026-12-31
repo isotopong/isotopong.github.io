@@ -1,0 +1,3941 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>激戦！オリジナルファイターズ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Inter:wght@400;700;900&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            background: #0f172a;
+        }
+        .font-arcade {
+            font-family: 'Dela Gothic One', cursive;
+        }
+        /* 透過背景を示す市松模様 */
+        .bg-checker {
+            background-image:
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            background-color: #ffffff;
+        }
+        /* 16:9 ゲームフレーム */
+        #game-frame {
+            width: min(100vw, calc(100vh * 16 / 9));
+            height: min(100vh, calc(100vw * 9 / 16));
+            aspect-ratio: 16 / 9;
+        }
+        .btn-arcade {
+            box-shadow: 0 6px 0 rgba(15, 23, 42, 0.9), 0 10px 20px rgba(0,0,0,0.2);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.9), 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .keycap {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 2px solid #334155;
+            border-bottom-width: 4px;
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-weight: 900;
+            font-size: 0.75rem;
+            color: #0f172a;
+        }
+        input[type=range].stat-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            outline: none;
+        }
+        input[type=range].stat-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 3px solid #0f172a;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+        .select-card-active-p1 {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+            background-color: #fef2f2 !important;
+        }
+        .select-card-active-p2 {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
+            background-color: #eff6ff !important;
+        }
+        /* エンドロール：下から上へ流れるアニメーション */
+        @keyframes creditsScrollUp {
+            0% {
+                transform: translateY(100%);
+            }
+            100% {
+                transform: translateY(-100%);
+            }
+        }
+        .credits-roll {
+            animation: creditsScrollUp 22s linear forwards;
+        }
+        @keyframes creditsFinalFadeIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .credits-final-show {
+            animation: creditsFinalFadeIn 1.2s ease forwards;
+        }
+        /* プロローグ：明朝体＆1行ずつフェードイン */
+        .font-mincho {
+            font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+        }
+        @keyframes prologueFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .prologue-line {
+            opacity: 0;
+            animation: prologueFadeIn 1.4s ease forwards;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative text-slate-900 overflow-hidden">
+
+<div id="game-frame" class="relative bg-white overflow-hidden shadow-2xl border-4 border-slate-800 rounded-xl">
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <div id="screen-title" class="w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-white p-3">
+        <div class="absolute top-4 right-4 flex gap-2">
+            <button type="button" id="btn-open-profile" class="bg-amber-100 hover:bg-amber-200 text-slate-900 font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-sm transition text-sm">
+                👤 プロフィール
+            </button>
+            <button type="button" id="btn-open-settings" class="bg-slate-100 hover:bg-slate-200 text-slate-900 font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-sm transition text-sm">
+                ⚙️ 設定
+            </button>
+        </div>
+        <div class="w-full max-w-5xl flex flex-col items-center gap-3">
+            <div class="text-center">
+                <div class="inline-block bg-slate-900 text-amber-400 font-black text-xs px-3 py-1 rounded-full mb-1.5 tracking-widest">ORIGINAL FIGHTERS</div>
+                <h1 class="font-arcade text-4xl sm:text-5xl md:text-6xl text-slate-900 tracking-wider drop-shadow-sm">
+                    激戦！オリジナルファイターズ
+                </h1>
+            </div>
+
+            <div class="flex flex-col md:flex-row items-center justify-center gap-6 w-full px-2">
+                <!-- マイファイタープレビュー -->
+                <div class="bg-slate-50 border-4 border-slate-900 rounded-3xl p-4 w-72 flex flex-col items-center shadow-lg flex-shrink-0">
+                    <div class="text-xs font-black text-slate-500 mb-1">現在のマイファイター</div>
+                    <div class="w-44 h-44 bg-checker rounded-2xl border-2 border-slate-300 flex items-center justify-center overflow-hidden mb-2">
+                        <img id="title-preview-img" src="" alt="マイファイター" class="w-full h-full object-contain">
+                    </div>
+                    <div id="title-preview-name" class="font-arcade text-xl text-slate-900 truncate max-w-full">-</div>
+                    <span id="title-preview-type" class="text-xs font-black px-2.5 py-0.5 rounded-full mt-1">-</span>
+                    <div id="title-preview-stats" class="text-xs font-bold text-slate-600 mt-1.5">-</div>
+                </div>
+
+                <!-- メインボタン -->
+                <div class="flex flex-col gap-2.5 w-full max-w-md flex-1">
+                    <p class="font-arcade text-xl sm:text-2xl leading-tight text-slate-800 tracking-wide text-center md:text-left">
+                        キミだけのオリジナルファイターで<br>バトルに挑め！
+                    </p>
+                    <button id="btn-to-story" class="btn-arcade font-arcade text-2xl sm:text-3xl bg-gradient-to-b from-amber-300 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 py-3.5 px-6 rounded-2xl border-4 border-slate-900 tracking-wider w-full">
+                        📖 ストーリー
+                    </button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="btn-to-solo" class="btn-arcade font-arcade text-lg sm:text-xl bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white py-3.5 px-3 rounded-2xl border-4 border-slate-900 tracking-wide relative">
+                            ⚔️ ひとりで<br>バトる
+                        </button>
+                        <button id="btn-to-multi" class="btn-arcade font-arcade text-lg sm:text-xl bg-gradient-to-b from-emerald-500 to-teal-700 hover:from-emerald-400 hover:to-teal-600 text-white py-3.5 px-3 rounded-2xl border-4 border-slate-900 tracking-wide relative">
+                            🌐 みんなで<br>バトる
+                        </button>
+                    </div>
+                    <button id="btn-to-creator" class="btn-arcade font-arcade text-xl sm:text-2xl bg-gradient-to-b from-sky-500 to-blue-700 hover:from-sky-400 hover:to-blue-600 text-white py-3.5 px-6 rounded-2xl border-4 border-slate-900 tracking-wider w-full relative">
+                        🎨 ファイターをつくる
+                    </button>
+                </div>
+            </div>
+
+            <!-- 操作説明 -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm text-slate-800 bg-slate-50 px-4 py-2 rounded-xl border-2 border-slate-300 font-bold">
+                <span><span class="keycap">A</span>/<span class="keycap">D</span> 移動</span>
+                <span><span class="keycap">Space</span> 二段ジャンプ</span>
+                <span><span class="keycap">Shift</span> ダッシュ</span>
+                <span><span class="keycap">W</span>/<span class="keycap">↑↓←→</span> 攻撃</span>
+                <span><span class="keycap">S</span>/<span class="keycap">K</span> 特殊行動</span>
+                <span><span class="keycap">E</span> アピール</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1.2 みんなでバトるメニュー ==================== -->
+    <div id="screen-multi-menu" class="hidden w-full h-full flex flex-col items-center justify-center bg-slate-50 p-6 relative">
+        <button id="btn-multi-back" class="absolute top-5 right-5 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-4 py-2 rounded-xl border-2 border-slate-400 transition">
+            ← タイトルへもどる
+        </button>
+        <h2 class="font-arcade text-4xl md:text-5xl text-slate-900 mb-2">🌐 みんなでバトる</h2>
+        <p class="text-slate-600 font-bold mb-8 text-center">同じブラウザの別タブ同士で、5桁の部屋コードを使って対戦できます！</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-3xl">
+            <button id="btn-create-room" class="btn-arcade bg-gradient-to-b from-amber-300 to-orange-400 hover:from-amber-200 hover:to-orange-300 border-4 border-slate-900 rounded-3xl p-8 flex flex-col items-center gap-3 text-slate-900">
+                <span class="text-6xl">🏠</span>
+                <span class="font-arcade text-2xl md:text-3xl">部屋をつくる</span>
+                <span class="text-sm font-bold opacity-80">ホスト（1P）として5桁のコードを発行</span>
+            </button>
+            <button id="btn-open-join-modal" class="btn-arcade bg-gradient-to-b from-emerald-400 to-teal-600 hover:from-emerald-300 hover:to-teal-500 border-4 border-slate-900 rounded-3xl p-8 flex flex-col items-center gap-3 text-white">
+                <span class="text-6xl">🔍</span>
+                <span class="font-arcade text-2xl md:text-3xl">部屋をさがす</span>
+                <span class="text-sm font-bold opacity-90">5桁の部屋コードを入力して参加</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 1.5 ファイターをつくるメニュー ==================== -->
+    <div id="screen-creator-menu" class="hidden w-full h-full flex flex-col items-center justify-center bg-slate-50 p-6 relative">
+        <button id="btn-cmenu-back" class="absolute top-5 right-5 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-4 py-2 rounded-xl border-2 border-slate-400 transition">
+            ← タイトルへもどる
+        </button>
+        <h2 class="font-arcade text-4xl md:text-5xl text-slate-900 mb-2">🎨 ファイターをつくる</h2>
+        <p class="text-slate-600 font-bold mb-10">新しく描くか、保存したファイターを確認・編集できます</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-3xl">
+            <button id="btn-cmenu-new" class="btn-arcade bg-gradient-to-b from-amber-300 to-orange-400 hover:from-amber-200 hover:to-orange-300 border-4 border-slate-900 rounded-3xl p-8 flex flex-col items-center gap-3 text-slate-900">
+                <span class="text-6xl">✏️</span>
+                <span class="font-arcade text-2xl md:text-3xl">あたらしくつくる</span>
+                <span class="text-sm font-bold opacity-80">イラストを描いて新規ファイターを作成</span>
+            </button>
+            <button id="btn-cmenu-list" class="btn-arcade bg-gradient-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 border-4 border-slate-900 rounded-3xl p-8 flex flex-col items-center gap-3 text-white">
+                <span class="text-6xl">📚</span>
+                <span class="font-arcade text-2xl md:text-3xl">つくったファイターをみる</span>
+                <span class="text-sm font-bold opacity-90">保存済みファイターの選択・編集・削除</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 1.6 つくったファイター一覧 ==================== -->
+    <div id="screen-fighter-list" class="hidden w-full h-full flex flex-col bg-slate-50 p-5 overflow-hidden">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+            <h2 class="font-arcade text-2xl sm:text-3xl text-slate-900">📚 つくったファイターをみる</h2>
+            <div class="flex gap-2">
+                <button id="btn-list-new" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-4 py-2 rounded-xl border-2 border-slate-900 transition">＋ あたらしくつくる</button>
+                <button id="btn-list-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-4 py-2 rounded-xl border-2 border-slate-400 transition">← タイトルへもどる</button>
+            </div>
+        </div>
+        <div id="fighter-list-grid" class="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-4 pr-1"></div>
+    </div>
+
+    <!-- ==================== 1.7 スマブラ風ファイター選択画面 ==================== -->
+    <div id="screen-select" class="hidden w-full h-full flex flex-col bg-slate-100 overflow-hidden relative">
+        <div class="flex items-center justify-between px-4 py-2 bg-white border-b-4 border-slate-900 gap-2">
+            <button id="btn-select-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3 py-1.5 rounded-xl border-2 border-slate-400 transition text-sm shrink-0">← タイトルへ</button>
+            <h2 class="font-arcade text-xl md:text-2xl text-slate-900 tracking-wider shrink-0">⚔️ ファイター選択</h2>
+            <div id="multi-room-badge" class="hidden bg-slate-900 text-amber-400 font-arcade text-sm px-3 py-1 rounded-xl border-2 border-amber-400 shrink-0">
+                部屋コード: <span id="multi-room-code-text">-----</span>
+            </div>
+            <div id="solo-count-bar" class="flex items-center gap-1.5 text-xs font-black shrink-0">
+                <span class="text-slate-600 hidden sm:inline">人数:</span>
+                <button type="button" data-count="2" class="count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900">2人</button>
+                <button type="button" data-count="4" class="count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400">4人</button>
+            </div>
+            <div class="flex items-center gap-1 text-xs font-black justify-end w-[296px] shrink-0" id="slot-picker-bar">
+                <button type="button" data-slot="0" class="slot-btn w-[78px] px-1.5 py-1 rounded-lg bg-red-600 text-white border-2 border-slate-900 whitespace-nowrap">1P 選択中</button>
+                <button type="button" data-slot="1" class="slot-btn w-[68px] px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap">CPU1</button>
+                <button type="button" data-slot="2" class="slot-btn invisible pointer-events-none w-[68px] px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap">CPU2</button>
+                <button type="button" data-slot="3" class="slot-btn invisible pointer-events-none w-[68px] px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap">CPU3</button>
+            </div>
+        </div>
+
+        <div id="select-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 content-start"></div>
+
+        <div class="h-36 md:h-40 bg-slate-900 border-t-4 border-slate-900 flex items-stretch justify-between px-3 py-2 gap-3 relative">
+            <div id="selected-slots-panel" class="flex-1 grid grid-cols-2 gap-2"></div>
+            <div class="flex flex-col items-center justify-center gap-1.5 min-w-[180px] md:min-w-[230px]">
+                <button id="btn-ready-toggle" class="hidden w-full font-arcade text-lg bg-emerald-500 hover:bg-emerald-400 text-white py-2 px-3 rounded-xl border-2 border-white">
+                    ✅ 準備完了
+                </button>
+                <button id="btn-start-match" class="btn-arcade w-full font-arcade text-2xl md:text-3xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 py-4 px-4 rounded-2xl border-4 border-white shadow-2xl tracking-wider">
+                    ステージ選択へ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1.75 ステージ選択画面（キャラ選択と同UI） ==================== -->
+    <div id="screen-stage-select" class="hidden w-full h-full flex flex-col bg-slate-100 overflow-hidden relative">
+        <div class="flex items-center justify-between px-4 py-2 bg-white border-b-4 border-slate-900 gap-2">
+            <button id="btn-stage-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3 py-1.5 rounded-xl border-2 border-slate-400 transition text-sm shrink-0">← キャラ選択へ</button>
+            <h2 class="font-arcade text-xl md:text-2xl text-slate-900 tracking-wider shrink-0">🗺️ ステージ選択</h2>
+            <div id="stage-host-note" class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border-2 border-amber-400 shrink-0"></div>
+        </div>
+
+        <div id="stage-select-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 content-start"></div>
+
+        <div class="h-32 md:h-36 bg-slate-900 border-t-4 border-slate-900 flex items-stretch justify-between px-4 py-2.5 gap-4 relative">
+            <div id="selected-stage-preview" class="flex-1 bg-slate-800 rounded-2xl border-4 border-white p-2.5 flex items-center gap-3 text-white min-w-0">
+                <div id="selected-stage-thumb" class="w-36 h-full rounded-xl border-2 border-white bg-cover bg-center flex-shrink-0 flex items-center justify-center font-arcade text-4xl text-slate-900 bg-amber-200">？</div>
+                <div class="min-w-0 flex-1">
+                    <span class="text-[10px] font-black bg-amber-400 text-slate-900 inline-block px-2 py-0.5 rounded-full mb-1">えらんだステージ</span>
+                    <div id="selected-stage-name" class="font-arcade text-xl md:text-2xl truncate">おまかせ（ランダム）</div>
+                </div>
+            </div>
+            <div class="flex flex-col items-center justify-center gap-1.5 min-w-[200px] md:min-w-[240px]">
+                <button id="btn-stage-start-battle" class="btn-arcade w-full font-arcade text-2xl md:text-3xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 py-4 px-4 rounded-2xl border-4 border-white shadow-2xl tracking-wider">
+                    バトル開始！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1.8 ストーリーモード（ノベルUI） ==================== -->
+    <div id="screen-story" class="hidden w-full h-full relative overflow-hidden bg-slate-900 flex flex-col justify-end">
+        <!-- プロローグ専用：真っ黒い画面に明朝体で1行ずつフェードイン -->
+        <div id="story-prologue-overlay" class="hidden absolute inset-0 z-40 bg-black flex flex-col items-center justify-center px-8 text-center cursor-pointer select-none">
+            <div class="space-y-6 font-mincho text-white text-2xl sm:text-3xl md:text-4xl tracking-widest leading-relaxed">
+                <p id="prologue-line-1" class="prologue-line" style="animation-delay: 0.4s;">202X年、世界はある一冊の古文書により、</p>
+                <p id="prologue-line-2" class="prologue-line" style="animation-delay: 2.0s;">混沌に包まれた。</p>
+                <p id="prologue-line-3" class="prologue-line" style="animation-delay: 3.8s;">世界を救う英雄に、姿と力を与えましょう…</p>
+            </div>
+            <div id="prologue-next-hint" class="prologue-line absolute bottom-8 text-xs sm:text-sm font-mincho text-white/60 tracking-widest" style="animation-delay: 5.2s;">
+                ▼ クリック / Space でつぎへ
+            </div>
+        </div>
+        <!-- 背景 -->
+        <div id="story-bg" class="absolute inset-0 bg-gradient-to-b from-sky-200 via-white to-amber-100 bg-cover bg-center transition-all duration-500"></div>
+        <!-- 立ち絵（左：自作キャラ固定 / 右：敵キャラ） -->
+        <div class="absolute inset-0 flex items-end justify-between px-8 md:px-16 pb-36 pointer-events-none">
+            <img id="story-player-sprite" src="" alt="" class="max-h-[60%] max-w-[36%] object-contain drop-shadow-2xl transition-all duration-300" style="transform: scaleX(1);">
+            <img id="story-enemy-sprite" src="" alt="" class="hidden max-h-[62%] max-w-[40%] object-contain drop-shadow-2xl transition-all duration-300" style="transform: scaleX(-1);">
+        </div>
+        <!-- 右上ボタン -->
+        <div class="absolute top-4 right-4 z-20 flex gap-2">
+            <button type="button" id="btn-story-back" class="bg-white/90 hover:bg-white text-slate-900 font-bold px-3.5 py-1.5 rounded-xl border-2 border-slate-900 text-xs shadow">
+                ← タイトルへ
+            </button>
+        </div>
+        <!-- 章タイトル -->
+        <div id="story-chapter-badge" class="hidden absolute top-4 left-4 z-20 bg-slate-900/85 text-amber-300 font-arcade text-sm md:text-base px-4 py-1.5 rounded-xl border-2 border-amber-300"></div>
+        <!-- 選択肢コンテナ -->
+        <div id="story-choices" class="hidden absolute inset-x-0 bottom-44 z-30 flex flex-col items-center gap-2.5 px-4"></div>
+        <!-- メッセージウィンドウ -->
+        <div id="story-textbox" class="relative z-20 m-3 sm:m-4 bg-white/95 border-4 border-slate-900 rounded-3xl p-4 sm:p-5 shadow-2xl cursor-pointer min-h-[136px] flex flex-col justify-between">
+            <div>
+                <div id="story-speaker" class="inline-block font-arcade text-sm sm:text-base bg-slate-900 text-amber-400 px-3 py-0.5 rounded-lg mb-2">-</div>
+                <p id="story-text" class="font-bold text-base sm:text-lg md:text-xl text-slate-900 leading-relaxed whitespace-pre-wrap">-</p>
+            </div>
+            <div id="story-next-hint" class="text-right text-xs font-black text-slate-500">▼ クリック / Space で次へ</div>
+        </div>
+    </div>
+
+    <!-- ==================== 1.85 ストーリー戦闘前紹介画面 ==================== -->
+    <div id="screen-story-prebattle" class="hidden w-full h-full bg-slate-100 p-4 flex flex-col gap-3 overflow-hidden">
+        <div class="flex items-center justify-between">
+            <div>
+                <div class="font-arcade text-sm text-rose-600 tracking-widest">BATTLE</div>
+                <h2 id="prebattle-title" class="font-arcade text-2xl sm:text-4xl text-slate-900">〇〇 をたおせ！</h2>
+            </div>
+            <button type="button" id="btn-prebattle-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3.5 py-1.5 rounded-xl border-2 border-slate-400 text-xs">
+                ← タイトルへ
+            </button>
+        </div>
+
+        <div class="flex-1 grid grid-cols-12 gap-3 min-h-0">
+            <!-- 左：あなた -->
+            <div class="col-span-4 bg-white border-4 border-slate-900 rounded-3xl p-3 flex flex-col items-center justify-between gap-2 shadow">
+                <div class="font-arcade text-lg text-slate-900">あなた</div>
+                <div class="flex-1 w-full bg-checker rounded-2xl border-2 border-slate-300 flex items-center justify-center overflow-hidden min-h-0">
+                    <img id="prebattle-player-img" src="" alt="あなた" class="w-full h-full object-contain">
+                </div>
+                <div id="prebattle-player-name" class="font-black text-sm text-slate-800 truncate max-w-full">-</div>
+                <button type="button" id="btn-prebattle-edit" class="btn-arcade w-full font-arcade text-base bg-sky-500 hover:bg-sky-400 text-white py-2.5 rounded-xl border-3 border-slate-900">
+                    編集する
+                </button>
+            </div>
+
+            <!-- 右側 -->
+            <div class="col-span-8 flex flex-col gap-3 min-h-0">
+                <!-- 上段：ステータス＋敵キャラ画像 -->
+                <div class="flex-1 grid grid-cols-12 gap-3 min-h-0">
+                    <div class="col-span-6 bg-white border-4 border-slate-900 rounded-3xl p-4 flex flex-col justify-center gap-3 shadow">
+                        <div class="text-center">
+                            <span id="prebattle-enemy-type" class="inline-block font-arcade text-base px-4 py-1 rounded-xl border-2 border-slate-900">-</span>
+                        </div>
+                        <div class="font-black text-xs text-slate-500 text-center -mt-1">ステータス</div>
+                        <div class="flex flex-col gap-2 text-xs font-black">
+                            <div class="flex items-center gap-2">
+                                <span class="w-12 text-rose-700">HP</span>
+                                <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-400">
+                                    <div id="prebattle-bar-hp" class="h-full bg-rose-500" style="width: 50%"></div>
+                                </div>
+                                <span id="prebattle-val-hp" class="w-8 text-right">100</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-12 text-amber-700">攻撃</span>
+                                <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-400">
+                                    <div id="prebattle-bar-atk" class="h-full bg-amber-500" style="width: 50%"></div>
+                                </div>
+                                <span id="prebattle-val-atk" class="w-8 text-right">100</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-12 text-emerald-700">速さ</span>
+                                <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-400">
+                                    <div id="prebattle-bar-spd" class="h-full bg-emerald-500" style="width: 50%"></div>
+                                </div>
+                                <span id="prebattle-val-spd" class="w-8 text-right">100</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-span-6 bg-checker border-4 border-slate-900 rounded-3xl p-2 flex items-center justify-center overflow-hidden shadow">
+                        <img id="prebattle-enemy-img" src="" alt="敵" class="w-full h-full object-contain">
+                    </div>
+                </div>
+
+                <!-- 下段：キャラ説明＋バトル開始！ -->
+                <div class="h-32 grid grid-cols-12 gap-3">
+                    <div class="col-span-8 bg-white border-4 border-slate-900 rounded-3xl p-3 flex flex-col justify-center shadow overflow-y-auto">
+                        <div class="text-[11px] font-black text-slate-500 mb-1">キャラせつめい</div>
+                        <p id="prebattle-enemy-desc" class="font-bold text-xs sm:text-sm text-slate-900 leading-relaxed whitespace-pre-wrap">-</p>
+                    </div>
+                    <div class="col-span-4 flex">
+                        <button type="button" id="btn-prebattle-start" class="btn-arcade w-full h-full font-arcade text-xl sm:text-2xl bg-gradient-to-b from-amber-300 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-900 rounded-3xl border-4 border-slate-900 shadow-lg">
+                            バトル<br>開始！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1.9 エンドロール画面 ==================== -->
+    <div id="screen-credits" class="hidden w-full h-full relative bg-slate-950 text-white overflow-hidden flex flex-col items-center justify-center">
+        <div id="credits-content" class="w-full max-w-4xl text-center space-y-8 px-6">
+            <div class="font-arcade text-2xl sm:text-3xl md:text-4xl text-amber-400 whitespace-nowrap">激戦！オリジナルファイターズ</div>
+            <div class="text-xl font-black text-white">制作：Geminiを使ったオング</div>
+            <div class="space-y-3 pt-4">
+                <div class="font-arcade text-2xl text-amber-300">キャラクターデザイン</div>
+                <div class="text-base sm:text-lg font-bold">だねやん　おたね　まかろん　マーメイディア：小学生の時のオング</div>
+                <div class="text-base sm:text-lg font-bold">密忌逝：中学生の時のオング</div>
+                <div class="text-base sm:text-lg font-bold">モルガナ　ベネノ：高校生の時のオング</div>
+                <div class="text-base sm:text-lg font-bold">鈎：大学生の時のオング</div>
+            </div>
+            <div class="space-y-2 pt-4">
+                <div class="text-lg font-bold">キャラクターイラスト：オング</div>
+                <div class="text-lg font-bold pt-2">シナリオライター：オング</div>
+            </div>
+            <div class="space-y-2 pt-4">
+                <div class="font-arcade text-2xl text-amber-300">お借りした素材</div>
+                <div class="text-base sm:text-lg font-bold leading-relaxed pt-1">
+                    背景素材：OKUMONO様　Mikuni様　イラストノーカ様<br>
+                    Azisai様　アイビスペイント様　みんちりえ様
+                </div>
+                <div class="text-base sm:text-lg font-bold pt-2">音源：OpenTracks様　魔王魂様</div>
+            </div>
+            <div class="space-y-2 pt-4">
+                <div class="font-arcade text-2xl text-amber-300">スペシャルサンクス</div>
+                <div class="text-lg font-bold">アドバイザー：友人</div>
+                <div class="text-lg font-bold">テストプレイ：姉</div>
+            </div>
+        </div>
+        <div id="credits-final-msg" class="hidden opacity-0 absolute inset-0 flex flex-col items-center justify-center text-center space-y-4 px-6 pointer-events-none">
+            <div class="font-arcade text-4xl sm:text-5xl text-amber-400">Thank you for playing!</div>
+            <div class="font-bold text-xl sm:text-2xl text-emerald-400">バトルモードが解放されました！</div>
+        </div>
+        <button type="button" id="btn-credits-title" class="absolute bottom-6 right-6 btn-arcade font-arcade text-base bg-amber-400 hover:bg-amber-300 text-slate-900 px-6 py-2.5 rounded-2xl border-4 border-white">
+            🏠 タイトルへもどる
+        </button>
+    </div>
+
+    <!-- ==================== 2. ファイター作成エディタ ==================== -->
+    <div id="screen-creator" class="hidden w-full h-full flex flex-col bg-slate-50 p-4 overflow-hidden">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-2 mb-3">
+            <div class="flex items-center gap-3">
+                <button id="btn-creator-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3 py-1.5 rounded-xl border-2 border-slate-400 text-sm">← もどる</button>
+                <h2 class="font-arcade text-xl md:text-2xl text-slate-900">✏️ ファイター編集</h2>
+            </div>
+            <button id="btn-save-fighter" class="btn-arcade bg-gradient-to-b from-amber-300 to-orange-500 text-slate-900 font-arcade text-lg px-6 py-2 rounded-xl border-3 border-slate-900">
+                💾 保存する
+            </button>
+        </div>
+
+        <div class="flex-1 flex gap-4 min-h-0">
+            <div class="flex flex-col items-center gap-2 bg-white border-4 border-slate-900 rounded-2xl p-3 shadow-sm">
+                <div class="flex gap-1.5 w-full">
+                    <button type="button" id="tab-draw-normal" class="flex-1 py-1 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-black text-xs">🧍 通常イラスト</button>
+                    <button type="button" id="tab-draw-appeal" class="flex-1 py-1 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-black text-xs">✨ アピール用（E）</button>
+                </div>
+                <div class="bg-checker border-2 border-slate-400 rounded-xl overflow-hidden shadow-inner">
+                    <canvas id="draw-canvas" width="320" height="320" class="cursor-crosshair block"></canvas>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-1.5 w-full">
+                    <button id="tool-pen" class="px-2.5 py-1.5 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-bold text-xs">🖊 ペン</button>
+                    <button id="tool-eraser" class="px-2.5 py-1.5 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-bold text-xs">🧽 消しゴム</button>
+                    <button id="tool-bucket" class="px-2.5 py-1.5 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-bold text-xs">🪣 塗る</button>
+                    <button id="btn-undo" class="px-2.5 py-1.5 rounded-lg border-2 border-slate-400 bg-slate-100 text-slate-900 font-bold text-xs">↩ 戻す</button>
+                    <button id="btn-clear-canvas" class="px-2.5 py-1.5 rounded-lg border-2 border-rose-400 bg-rose-50 text-rose-800 font-bold text-xs">🗑 全消し</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 w-full px-1">
+                    <div class="flex items-center gap-1" id="color-palette">
+                        <button type="button" data-color="#ef4444" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-900 bg-red-500 ring-2 ring-amber-400"></button>
+                        <button type="button" data-color="#2563eb" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-400 bg-blue-600"></button>
+                        <button type="button" data-color="#10b981" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-400 bg-emerald-500"></button>
+                        <button type="button" data-color="#facc15" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-400 bg-yellow-400"></button>
+                        <button type="button" data-color="#0f172a" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-400 bg-slate-900"></button>
+                        <button type="button" data-color="#ffffff" class="color-swatch w-5 h-5 rounded-full border-2 border-slate-400 bg-white"></button>
+                        <input type="color" id="draw-color" value="#ef4444" class="w-6 h-6 rounded cursor-pointer border border-slate-400 ml-0.5">
+                    </div>
+                    <label class="flex items-center gap-1 text-xs font-bold text-slate-700">
+                        太さ <input type="range" id="draw-size" min="2" max="28" value="8" class="w-14">
+                    </label>
+                    <button type="button" id="btn-open-upload-warning" class="cursor-pointer bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-400 px-2 py-1 rounded-lg text-xs font-bold whitespace-nowrap">
+                        📁 画像
+                    </button>
+                    <input type="file" id="input-image-upload" accept="image/*" class="hidden">
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col gap-3 bg-white border-4 border-slate-900 rounded-2xl p-4 overflow-y-auto shadow-sm">
+                <div>
+                    <label class="block text-xs font-black text-slate-600 mb-1">ファイター名</label>
+                    <input type="text" id="input-fighter-name" maxlength="14" value="マイヒーロー"
+                        class="w-full border-2 border-slate-900 rounded-xl px-3 py-2 font-black text-lg text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-black text-slate-600 mb-1">技のタイプ</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="type-selector">
+                        <button type="button" data-type="punch" class="type-btn py-2 px-2 rounded-xl border-2 font-black text-xs transition">👊 パンチ</button>
+                        <button type="button" data-type="gunner" class="type-btn py-2 px-2 rounded-xl border-2 font-black text-xs transition">🔫 ガンナー</button>
+                        <button type="button" data-type="counter" class="type-btn py-2 px-2 rounded-xl border-2 font-black text-xs transition">🛡 カウンター</button>
+                        <button type="button" data-type="toughness" class="type-btn py-2 px-2 rounded-xl border-2 font-black text-xs transition">💪 タフネス</button>
+                    </div>
+                    <p id="type-desc-text" class="text-xs font-bold text-slate-600 mt-1.5 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">-</p>
+                </div>
+
+                <div class="flex-1 flex flex-col justify-center gap-3 border-t-2 border-slate-200 pt-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-black text-slate-900">ステータス配分（合計 300）</span>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 font-black text-sm text-rose-700">HP</span>
+                        <input type="range" id="slider-hp" min="50" max="150" value="100" class="stat-slider flex-1">
+                        <span id="val-hp" class="w-10 text-right font-black text-base">100</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 font-black text-sm text-amber-700">攻撃</span>
+                        <input type="range" id="slider-atk" min="50" max="150" value="100" class="stat-slider flex-1">
+                        <span id="val-atk" class="w-10 text-right font-black text-base">100</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 font-black text-sm text-emerald-700">スピード</span>
+                        <input type="range" id="slider-spd" min="50" max="150" value="100" class="stat-slider flex-1">
+                        <span id="val-spd" class="w-10 text-right font-black text-base">100</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-slate-500">※各ステータスは 50〜150 の範囲で合計 300 になるよう自動調整されます。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. バトル画面 ==================== -->
+    <div id="screen-battle" class="hidden w-full h-full relative bg-sky-100 overflow-hidden">
+        <!-- 上部 HUD（1P & CPU1） -->
+        <div class="absolute top-0 left-0 right-0 z-20 p-3 flex items-start justify-between gap-4 pointer-events-none">
+            <div class="flex-1 max-w-[42%]">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="hud-p1-name" class="font-arcade text-sm md:text-lg text-slate-900 bg-white/85 px-2 py-0.5 rounded-lg border-2 border-slate-900 truncate">1P</span>
+                    <span id="hud-p1-type" class="text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+                </div>
+                <div class="h-6 bg-slate-900 rounded-full p-1 border-2 border-white shadow-lg overflow-hidden">
+                    <div id="hud-p1-hp" class="h-full bg-gradient-to-r from-red-500 to-rose-400 rounded-full transition-all duration-150" style="width: 100%"></div>
+                </div>
+                <div id="hud-p1-hp-text" class="text-xs font-black text-slate-900 drop-shadow mt-0.5 pl-1">100 / 100</div>
+            </div>
+
+            <div class="bg-slate-900 text-amber-400 font-arcade text-2xl md:text-3xl px-4 py-1.5 rounded-2xl border-4 border-white shadow-xl">
+                <span id="hud-timer">99</span>
+            </div>
+
+            <div class="flex-1 max-w-[42%] text-right">
+                <div class="flex items-center justify-between flex-row-reverse mb-1">
+                    <span id="hud-p2-name" class="font-arcade text-sm md:text-lg text-slate-900 bg-white/85 px-2 py-0.5 rounded-lg border-2 border-slate-900 truncate">CPU1</span>
+                    <span id="hud-p2-type" class="text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+                </div>
+                <div class="h-6 bg-slate-900 rounded-full p-1 border-2 border-white shadow-lg overflow-hidden flex justify-end">
+                    <div id="hud-p2-hp" class="h-full bg-gradient-to-l from-blue-600 to-sky-400 rounded-full transition-all duration-150" style="width: 100%"></div>
+                </div>
+                <div id="hud-p2-hp-text" class="text-xs font-black text-slate-900 drop-shadow mt-0.5 pr-1">100 / 100</div>
+            </div>
+        </div>
+
+        <canvas id="battle-canvas" class="w-full h-full block"></canvas>
+
+        <!-- 下部 HUD（4人バトル用：CPU2 & CPU3） -->
+        <div id="hud-bottom-4p" class="hidden absolute bottom-10 left-0 right-0 z-20 px-3 flex items-end justify-between gap-4 pointer-events-none">
+            <div class="flex-1 max-w-[42%]">
+                <div class="flex items-center justify-between mb-0.5">
+                    <span id="hud-p3-name" class="font-arcade text-xs md:text-sm text-slate-900 bg-white/85 px-2 py-0.5 rounded-lg border-2 border-slate-900 truncate">CPU2</span>
+                    <span id="hud-p3-type" class="text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+                </div>
+                <div class="h-4 bg-slate-900 rounded-full p-0.5 border-2 border-white shadow-lg overflow-hidden">
+                    <div id="hud-p3-hp" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-150" style="width: 100%"></div>
+                </div>
+                <div id="hud-p3-hp-text" class="text-[10px] font-black text-slate-900 drop-shadow mt-0.5 pl-1">100 / 100</div>
+            </div>
+
+            <div class="flex-1 max-w-[42%] text-right">
+                <div class="flex items-center justify-between flex-row-reverse mb-0.5">
+                    <span id="hud-p4-name" class="font-arcade text-xs md:text-sm text-slate-900 bg-white/85 px-2 py-0.5 rounded-lg border-2 border-slate-900 truncate">CPU3</span>
+                    <span id="hud-p4-type" class="text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+                </div>
+                <div class="h-4 bg-slate-900 rounded-full p-0.5 border-2 border-white shadow-lg overflow-hidden flex justify-end">
+                    <div id="hud-p4-hp" class="h-full bg-gradient-to-l from-amber-500 to-yellow-400 rounded-full transition-all duration-150" style="width: 100%"></div>
+                </div>
+                <div id="hud-p4-hp-text" class="text-[10px] font-black text-slate-900 drop-shadow mt-0.5 pr-1">100 / 100</div>
+            </div>
+        </div>
+
+        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 text-[11px] font-bold text-slate-900 bg-white/80 backdrop-blur-sm px-4 py-1 rounded-full border border-slate-400 pointer-events-none whitespace-nowrap">
+            <span><span class="keycap">A</span>/<span class="keycap">D</span> 移動</span>
+            <span><span class="keycap">Space</span> 二段ジャンプ</span>
+            <span><span class="keycap">Shift</span> ダッシュ</span>
+            <span><span class="keycap">W</span>/<span class="keycap">↑↓←→</span> 攻撃</span>
+            <span><span class="keycap">S</span>/<span class="keycap">K</span> 特殊行動</span>
+            <span><span class="keycap">E</span> アピール</span>
+        </div>
+
+        <div id="battle-start-call" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+            <div id="battle-start-text" class="font-arcade text-7xl md:text-9xl text-amber-400 drop-shadow-[0_8px_0_#0f172a]">3</div>
+        </div>
+
+        <div id="battle-overlay" class="hidden absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white border-4 border-slate-900 rounded-3xl p-7 max-w-md w-full text-center shadow-2xl">
+                <div id="result-title" class="font-arcade text-4xl text-red-600 mb-2">K.O.!</div>
+                <div id="result-subtitle" class="font-bold text-lg text-slate-700 mb-3">-</div>
+                <div id="result-rankings" class="hidden flex flex-col gap-1.5 mb-5 text-left"></div>
+                <div class="flex flex-col gap-3">
+                    <button id="btn-rematch" class="btn-arcade font-arcade text-xl bg-amber-400 hover:bg-amber-300 text-slate-900 py-3 rounded-2xl border-4 border-slate-900">🔄 もういちど戦う</button>
+                    <button id="btn-result-select" class="bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold py-2.5 rounded-xl border-2 border-sky-400">⚔️ ファイター選択へ</button>
+                    <button id="btn-result-title" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold py-2.5 rounded-xl border-2 border-slate-400">🏠 タイトルへもどる</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-900 font-black px-6 py-3 rounded-2xl shadow-2xl border-4 border-slate-900 z-50 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-20px]">
+        保存しました！
+    </div>
+
+    <!-- 部屋コード入力モーダル -->
+    <div id="join-room-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="font-arcade text-2xl text-slate-900 mb-2">🔍 部屋をさがす</div>
+            <p class="text-xs font-bold text-slate-600 mb-4">5桁の部屋コードを入力してください</p>
+            <input type="text" id="input-room-code" maxlength="5" inputmode="numeric" placeholder="12345"
+                class="w-full text-center font-arcade text-3xl tracking-[0.35em] border-4 border-slate-900 rounded-2xl py-2.5 mb-4 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <div class="flex gap-3">
+                <button type="button" id="btn-join-room-ok" class="flex-1 btn-arcade font-arcade text-base bg-emerald-500 hover:bg-emerald-400 text-white py-2.5 rounded-xl border-3 border-slate-900">参加する</button>
+                <button type="button" id="btn-join-room-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-base py-2.5 rounded-xl border-2 border-slate-400">やめとく</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 画像アップロード警告モーダル -->
+    <div id="upload-warning-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="text-4xl mb-2">⚠️</div>
+            <div class="font-arcade text-xl text-slate-900 mb-5">必ず個人の範囲で楽しんでね！</div>
+            <div class="flex gap-3">
+                <button type="button" id="btn-upload-ok" class="flex-1 btn-arcade font-arcade text-base bg-amber-400 hover:bg-amber-300 text-slate-900 py-2.5 rounded-xl border-3 border-slate-900">わかった！</button>
+                <button type="button" id="btn-upload-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-base py-2.5 rounded-xl border-2 border-slate-400">やめとく</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ファイター削除確認モーダル -->
+    <div id="delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="font-arcade text-2xl text-rose-600 mb-2">⚠確認⚠</div>
+            <div class="font-bold text-lg text-slate-900 mb-5">本当に消しちゃうよ？</div>
+            <div class="flex gap-3">
+                <button type="button" id="btn-delete-ok" class="flex-1 btn-arcade font-arcade text-base bg-rose-500 hover:bg-rose-400 text-white py-2.5 rounded-xl border-3 border-slate-900">消しちゃう</button>
+                <button type="button" id="btn-delete-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-base py-2.5 rounded-xl border-2 border-slate-400">やめとく</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定モーダル（BGM音量） -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-arcade text-2xl text-slate-900">⚙️ 設定</h3>
+                <button type="button" id="btn-close-settings" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-black px-3 py-1 rounded-xl border-2 border-slate-400 text-sm">とじる</button>
+            </div>
+            <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-black text-sm text-slate-900">🎵 BGMの大きさ</span>
+                    <span id="bgm-volume-label" class="font-black text-sm text-amber-600">35%</span>
+                </div>
+                <input type="range" id="slider-bgm-volume" min="0" max="100" value="35" class="stat-slider w-full">
+            </div>
+        </div>
+    </div>
+
+    <!-- プロフィール編集モーダル（二つ名＆ニックネーム） -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-lg w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-arcade text-2xl text-slate-900">👤 プロフィール編集</h3>
+                <button type="button" id="btn-close-profile" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-black px-3 py-1 rounded-xl border-2 border-slate-400 text-sm">とじる</button>
+            </div>
+            <div class="bg-slate-900 text-white rounded-2xl p-4 mb-4 text-center border-2 border-amber-400">
+                <div id="profile-preview-title" class="text-xs font-black text-amber-300 mb-1">新入りの ファイター</div>
+                <div id="profile-preview-name" class="font-arcade text-2xl">プレイヤー</div>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-black text-slate-600 mb-1">ニックネーム</label>
+                    <input type="text" id="input-profile-nickname" maxlength="12" placeholder="プレイヤー"
+                        class="w-full border-2 border-slate-900 rounded-xl px-3 py-2 font-black text-base text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-slate-600 mb-1">上の句</label>
+                        <button type="button" id="btn-pick-upper" class="w-full flex items-center justify-between border-2 border-slate-900 rounded-xl px-3 py-2 font-bold text-sm bg-slate-50 hover:bg-amber-50 transition">
+                            <span id="label-title-upper" class="truncate">新入りの</span>
+                            <span class="text-xs ml-1">▼</span>
+                        </button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-600 mb-1">下の句</label>
+                        <button type="button" id="btn-pick-lower" class="w-full flex items-center justify-between border-2 border-slate-900 rounded-xl px-3 py-2 font-bold text-sm bg-slate-50 hover:bg-amber-50 transition">
+                            <span id="label-title-lower" class="truncate">ファイター</span>
+                            <span class="text-xs ml-1">▼</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- クリックでまとめて全表示する二つ名ピッカー -->
+                <div id="title-picker-panel" class="hidden bg-slate-50 border-2 border-slate-900 rounded-2xl p-2.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="title-picker-heading" class="text-xs font-black text-slate-700">上の句を選択</span>
+                        <button type="button" id="btn-close-title-picker" class="text-[11px] font-black bg-slate-200 hover:bg-slate-300 px-2 py-0.5 rounded-lg border border-slate-400">閉じる</button>
+                    </div>
+                    <div id="title-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+                <div class="text-[11px] font-bold text-slate-500 text-right">
+                    獲得した二つ名パーツ: 上 <span id="profile-upper-count">0</span>個 / 下 <span id="profile-lower-count">0</span>個
+                </div>
+                <button type="button" id="btn-save-profile" class="btn-arcade w-full font-arcade text-lg bg-amber-400 hover:bg-amber-300 text-slate-900 py-2.5 rounded-xl border-3 border-slate-900">
+                    💾 プロフィールを保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /#game-frame -->
+
+<script>
+// ==================== 定数・タイプ定義 ====================
+const FIGHTER_TYPES = {
+    punch: {
+        id: 'punch',
+        label: 'パンチ',
+        badge: 'bg-red-100 text-red-800 border border-red-300',
+        desc: '短い射程でガンガン攻撃！S/Kキーで力をためてパワーアップ！'
+    },
+    gunner: {
+        id: 'gunner',
+        label: 'ガンナー',
+        badge: 'bg-blue-100 text-blue-800 border border-blue-300',
+        desc: '長射程で鋭い攻撃！S/Kキーでチャージショットだ！'
+    },
+    counter: {
+        id: 'counter',
+        label: 'カウンター',
+        badge: 'bg-amber-100 text-amber-800 border border-amber-300',
+        desc: 'S/Kキーでカウンターアタック！テクニカルに攻撃せよ！'
+    },
+    toughness: {
+        id: 'toughness',
+        label: 'タフネス',
+        badge: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+        desc: 'S/Kキーで割合回復！堅実に戦え！'
+    }
+};
+
+const ROSTER_STORAGE_KEY = 'original_fighters_roster_v2';
+const SETTINGS_STORAGE_KEY = 'original_fighters_settings_v1';
+const STORY_CLEARED_KEY = 'original_fighters_story_cleared_v1';
+const PROFILE_STORAGE_KEY = 'original_fighters_profile_v1';
+
+// ==================== プロフィール＆二つ名システム ====================
+const INITIAL_UPPERS = ['新入りの', '春の', '夏の', '秋の', '冬の'];
+const INITIAL_LOWERS = ['ファイター', 'ガール', 'ボーイ', 'おばあちゃん', 'おじいちゃん'];
+
+const TITLE_UNLOCKS = {
+    story_daneyan: { u: 'やかましい', l: 'カエル' },
+    story_mikkii: { u: '小悪魔系の', l: 'ドブネズミ' },
+    story_mermaidea: { u: '恋する', l: '魚' },
+    story_veneno: { u: '天才', l: 'お兄さん' },
+    story_macaron: { u: 'マッチョな', l: '魔法少女' },
+    story_otane: { u: 'アルバイト中の', l: '常識人' },
+    story_kagi: { u: '首なし', l: 'おまわりさん' },
+    story_morgana: { u: '美しい', l: '魔女' },
+    story_clear: { u: '世界を救った', l: '英雄' },
+    create_punch: { u: 'パンチの効いた', l: 'つよいヤツ' },
+    create_gunner: { u: '凄腕の', l: '狙撃手' },
+    create_counter: { u: 'パーリィ', l: 'ピーポー' },
+    create_toughness: { u: '鉄壁の', l: 'ガーディアン' },
+    create_all: { u: 'なんでもできる', l: 'オールラウンダー' },
+    battle_no_move: { u: '動かざること', l: '山のごとし' },
+    battle_appeal: { u: 'キラキラ', l: 'アイドル' },
+    battle_first_solo: { u: '孤独な', l: 'ゲーマー' },
+    battle_first_multi: { u: '仲良しの', l: '友達' },
+    pair_veneno_morgana: { u: '我こそが', l: '変態' },
+    pair_kagi_macaron: { u: '時をかける', l: 'ファイターたち' },
+    pair_daneyan_otane: { u: 'サイレント', l: 'キラー' },
+    pair_mikkii_mermaidea: { u: 'カワイイ担当の', l: 'キメラ' },
+    nick_daneyan: { u: 'だねやんの', l: '先輩' },
+    nick_mikkii: { u: '密忌逝の', l: '下僕' },
+    nick_mermaidea: { u: 'マーメイディアの', l: '好きな子' },
+    nick_veneno: { u: 'ベネノの', l: '実験体' },
+    nick_macaron: { u: 'まかろんの', l: '親友' },
+    nick_otane: { u: 'おたねの', l: '後輩' },
+    nick_kagi: { u: '鈎の', l: '同僚' },
+    nick_morgana: { u: 'モルガナの', l: '生贄' }
+};
+
+function loadProfile() {
+    const def = {
+        nickname: 'プレイヤー',
+        upper: '新入りの',
+        lower: 'ファイター',
+        unlockedUppers: [...INITIAL_UPPERS],
+        unlockedLowers: [...INITIAL_LOWERS],
+        unlockedKeys: [],
+        createdTypes: []
+    };
+    try {
+        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) {
+            const p = JSON.parse(raw);
+            return {
+                ...def,
+                ...p,
+                unlockedUppers: Array.from(new Set([...INITIAL_UPPERS, ...(p.unlockedUppers || [])])),
+                unlockedLowers: Array.from(new Set([...INITIAL_LOWERS, ...(p.unlockedLowers || [])])),
+                unlockedKeys: Array.isArray(p.unlockedKeys) ? p.unlockedKeys : [],
+                createdTypes: Array.isArray(p.createdTypes) ? p.createdTypes : []
+            };
+        }
+    } catch (e) {}
+    return def;
+}
+
+function saveProfile() {
+    try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(playerProfile));
+    } catch (e) {}
+}
+
+let playerProfile = loadProfile();
+
+function unlockTitle(key) {
+    const info = TITLE_UNLOCKS[key];
+    if (!info) return;
+    if (playerProfile.unlockedKeys.includes(key)) return;
+    playerProfile.unlockedKeys.push(key);
+    if (!playerProfile.unlockedUppers.includes(info.u)) playerProfile.unlockedUppers.push(info.u);
+    if (!playerProfile.unlockedLowers.includes(info.l)) playerProfile.unlockedLowers.push(info.l);
+    saveProfile();
+    showToast('二つ名を獲得しました！\nプロフィール編集画面で確認してみよう！');
+}
+
+function checkNicknameTitle(nick) {
+    const map = {
+        'だねやん': 'nick_daneyan',
+        '密忌逝': 'nick_mikkii',
+        'マーメイディア': 'nick_mermaidea',
+        'ベネノ': 'nick_veneno',
+        'まかろん': 'nick_macaron',
+        'おたね': 'nick_otane',
+        '鈎': 'nick_kagi',
+        'モルガナ': 'nick_morgana'
+    };
+    if (map[nick]) unlockTitle(map[nick]);
+}
+// ==================== 背景画像マップ ====================
+const STAGE_BG_FILES = {
+    morgana: 'モルガナイトナイト',
+    daneyan: 'たねがえる平原',
+    mikkii: 'チンチラ専用通路',
+    mermaidea: 'バブルラグーン',
+    veneno: '糖欠ラボ',
+    macaron: 'メルヘンワールド',
+    otane: 'おたねマート',
+    kagi: '鈎道'
+};
+
+const STORY_BG_STYLES = {
+    morgana: 'linear-gradient(to bottom, #312e81, #581c87, #0f172a)',
+    daneyan: 'linear-gradient(to bottom, #bbf7d0, #ecfccb, #fef9c3)',
+    mikkii: 'linear-gradient(to bottom, #334155, #475569, #1e293b)',
+    mermaidea: 'linear-gradient(to bottom, #bae6fd, #38bdf8, #0369a1)',
+    veneno: 'linear-gradient(to bottom, #e9d5ff, #c084fc, #4c1d95)',
+    macaron: 'linear-gradient(to bottom, #fbcfe8, #fef08a, #bae6fd)',
+    otane: 'linear-gradient(to bottom, #d1fae5, #fef3c7, #ffffff)',
+    kagi: 'linear-gradient(to bottom, #cbd5e1, #94a3b8, #475569)'
+};
+
+const STORY_SPEAKERS = {
+    sys: { label: 'ナレーション', id: null },
+    player: { label: '[名前]', id: null },
+    m: { label: 'モルガナ', id: 'default_morgana' },
+    da: { label: 'だねやん', id: 'default_daneyan' },
+    mi: { label: '密忌逝', id: 'default_mikkii' },
+    me: { label: 'マーメイディア', id: 'unlock_mermaidea' },
+    v: { label: 'ベネノ', id: 'unlock_veneno' },
+    ma: { label: 'まかろん', id: 'unlock_macaron' },
+    o: { label: 'おたね', id: 'unlock_otane' },
+    k: { label: '鈎', id: 'default_kagi' }
+};
+
+const FIGHTER_LORE = {
+    default_daneyan: '鏡餅が食べられる寸前に生きる意思を持って生まれた餅の妖精。\n梅雨にカエルのふりをするアルバイトをしている。',
+    default_mikkii: '大きなモフモフのチンチラ。小悪魔系でちょっと腹黒。\n下水道出身だが潔癖症持ちで、常に体はモフモフ。',
+    default_morgana: 'グリフォンを食べた少女が、魔女に変化したもの。\nどうにも人間の感覚がわからない。ある魔法使いを探している。',
+    default_kagi: '交通安全を掲げる首なしの警官。\n見た目は恐ろしいが、子供や自然にやさしく、傷つける者は許さない。',
+    unlock_otane: 'だねやんの友人で、かなりの常識人。\nあらゆるコンビニバイトを掛け持ちしている。',
+    unlock_veneno: '人間の姿をした毒性鉱物。生態は人間に近い。\n完璧だがどこかズレている。弟がおり、かなりのブラコン。',
+    unlock_mermaidea: '恋する人魚少女。人間が魚に恋をして、魔法で人魚になった。\n最近の悩みはスキニージーンズが履けないこと。',
+    unlock_macaron: '怪力な魔法少女。得意技は物理攻撃。\n仲良しのオウムを肩に乗せているが、体重が10㎏近くするらしい。'
+};
+
+// ==================== BGM マネージャー（ループ再生） ====================
+const BGM = {
+    menu: new Audio('あらゆるBGM.mp3'),
+    battle: new Audio('戦闘.mp3'),
+    story: new Audio('ストーリー.mp3'),
+    serious: new Audio('シリアス.mp3'),
+    credits: new Audio('シャイニングスター.mp3'),
+    current: null,
+    desired: 'menu',
+    volume: 0.35,
+    isStopped: false,
+    init() {
+        try {
+            const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+            if (saved) {
+                const obj = JSON.parse(saved);
+                if (typeof obj.bgmVolume === 'number') this.volume = Math.max(0, Math.min(1, obj.bgmVolume));
+            }
+        } catch (e) {}
+        this.menu.loop = true;
+        this.battle.loop = true;
+        this.story.loop = true;
+        this.serious.loop = true;
+        this.credits.loop = true;
+        this.applyVolume();
+    },
+    applyVolume() {
+        this.menu.volume = Math.min(1, this.volume);
+        this.battle.volume = Math.min(1, this.volume * 1.8);
+        this.story.volume = Math.min(1, this.volume);
+        this.serious.volume = Math.min(1, this.volume);
+        this.credits.volume = Math.min(1, this.volume);
+    },
+    setVolume(v) {
+        this.volume = Math.max(0, Math.min(1, v));
+        this.applyVolume();
+        try {
+            localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ bgmVolume: this.volume }));
+        } catch (e) {}
+    },
+    play(mode) {
+        this.desired = mode;
+        this.isStopped = false;
+        const tracks = {
+            menu: this.menu,
+            battle: this.battle,
+            story: this.story,
+            serious: this.serious,
+            credits: this.credits
+        };
+        const target = tracks[mode] || this.menu;
+        Object.values(tracks).forEach(t => {
+            if (t !== target) {
+                t.pause();
+                t.currentTime = 0;
+            }
+        });
+        if (this.current !== target || target.paused) {
+            this.current = target;
+            this.applyVolume();
+            target.play().catch(() => {});
+        }
+    },
+    stop() {
+        this.isStopped = true;
+        [this.menu, this.battle, this.story, this.serious, this.credits].forEach(t => {
+            t.pause();
+            t.currentTime = 0;
+        });
+        this.current = null;
+    },
+    unlock() {
+        if (this.isStopped) return;
+        const tracks = {
+            menu: this.menu,
+            battle: this.battle,
+            story: this.story,
+            serious: this.serious,
+            credits: this.credits
+        };
+        const target = tracks[this.desired] || this.menu;
+        if (target.paused) {
+            this.current = target;
+            this.applyVolume();
+            target.play().catch(() => {});
+        }
+    }
+};
+BGM.init();
+
+window.addEventListener('pointerdown', () => BGM.unlock(), { passive: true });
+window.addEventListener('keydown', () => BGM.unlock(), { passive: true });
+
+// ==================== Web Audio 効果音 ====================
+const SoundFX = {
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    },
+    playTone(freq, type, duration, vol = 0.12) {
+        try {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    },
+    playClick() {
+        this.init();
+        this.playTone(900, 'triangle', 0.045, 0.09);
+    },
+    playJump() { this.playTone(340, 'triangle', 0.12, 0.1); },
+    playHit() { this.playTone(130, 'sawtooth', 0.14, 0.18); },
+    playShoot() { this.playTone(580, 'square', 0.08, 0.08); },
+    playBeam() { this.playTone(260, 'sawtooth', 0.35, 0.18); },
+    playCounter() { this.playTone(760, 'triangle', 0.25, 0.18); },
+    playHeal() { this.playTone(520, 'sine', 0.2, 0.12); },
+    playChargeTick(level) { this.playTone(320 + level * 140, 'sine', 0.1, 0.1); },
+    playAppeal() { this.playTone(620, 'triangle', 0.15, 0.12); },
+    playFanfare() {
+        this.init();
+        const notes = [
+            { f: 523.25, d: 0.12, t: 0 },
+            { f: 659.25, d: 0.12, t: 0.12 },
+            { f: 783.99, d: 0.12, t: 0.24 },
+            { f: 1046.5, d: 0.45, t: 0.36 }
+        ];
+        notes.forEach(n => {
+            setTimeout(() => this.playTone(n.f, 'triangle', n.d, 0.18), n.t * 1000);
+        });
+    }
+};
+
+document.addEventListener('click', (e) => {
+    if (e.target.closest('button')) {
+        SoundFX.playClick();
+    }
+});
+
+// ==================== データ管理 ====================
+function genId() {
+    return 'f_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function createDefaultFighterDataURL(color = '#ef4444') {
+    const c = document.createElement('canvas');
+    c.width = 200;
+    c.height = 200;
+    const ctx = c.getContext('2d');
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 8;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(58, 76, 84, 86, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(100, 56, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(112, 50, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(115, 50, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(66, 34, 68, 12);
+    ctx.strokeRect(66, 34, 68, 12);
+    return c.toDataURL('image/png');
+}
+
+function getFallbackFighterImage(fighter) {
+    const colorMap = {
+        default_daneyan: '#16a34a',
+        default_mikkii: '#64748b',
+        default_morgana: '#db2777',
+        default_kagi: '#2563eb',
+        unlock_macaron: '#f472b6',
+        unlock_otane: '#22c55e',
+        unlock_veneno: '#a855f7',
+        unlock_mermaidea: '#06b6d4'
+    };
+    return createDefaultFighterDataURL(colorMap[fighter.id] || '#ef4444');
+}
+
+// 初期キャラクター全員（8人とも無条件解放）
+const DEFAULT_FIGHTERS = [
+    {
+        id: 'default_daneyan',
+        isDefault: true,
+        name: 'だねやん',
+        type: 'punch',
+        hp: 80,
+        atk: 120,
+        spd: 100,
+        image: 'だねやん：通常.PNG',
+        appealImage: 'だねやん：アピール.PNG'
+    },
+    {
+        id: 'default_mikkii',
+        isDefault: true,
+        name: '密忌逝',
+        type: 'toughness',
+        hp: 80,
+        atk: 70,
+        spd: 150,
+        image: '密忌逝：通常.PNG',
+        appealImage: '密忌逝：アピール.PNG'
+    },
+    {
+        id: 'default_morgana',
+        isDefault: true,
+        name: 'モルガナ',
+        type: 'counter',
+        hp: 100,
+        atk: 150,
+        spd: 50,
+        image: 'モルガナ：通常.PNG',
+        appealImage: 'モルガナ：アピール.PNG'
+    },
+    {
+        id: 'default_kagi',
+        isDefault: true,
+        name: '鈎',
+        type: 'gunner',
+        hp: 80,
+        atk: 120,
+        spd: 100,
+        image: '鈎：通常.PNG',
+        appealImage: '鈎：アピール.PNG'
+    },
+    {
+        id: 'unlock_macaron',
+        isDefault: true,
+        name: 'まかろん',
+        type: 'punch',
+        hp: 70,
+        atk: 150,
+        spd: 80,
+        image: 'まかろん：通常.PNG',
+        appealImage: 'まかろん：アピール.PNG'
+    },
+    {
+        id: 'unlock_otane',
+        isDefault: true,
+        name: 'おたね',
+        type: 'toughness',
+        hp: 120,
+        atk: 100,
+        spd: 80,
+        image: 'おたね：通常.PNG',
+        appealImage: 'おたね：アピール.PNG'
+    },
+    {
+        id: 'unlock_veneno',
+        isDefault: true,
+        name: 'ベネノ',
+        type: 'counter',
+        hp: 75,
+        atk: 125,
+        spd: 100,
+        image: 'ベネノ：通常.PNG',
+        appealImage: 'ベネノ：アピール.PNG'
+    },
+    {
+        id: 'unlock_mermaidea',
+        isDefault: true,
+        name: 'マーメイディア',
+        type: 'gunner',
+        hp: 125,
+        atk: 50,
+        spd: 125,
+        image: 'マーメイディア：通常.PNG',
+        appealImage: 'マーメイディア：アピール.PNG'
+    }
+];
+
+function loadRoster() {
+    let customList = [];
+    try {
+        const raw = localStorage.getItem(ROSTER_STORAGE_KEY);
+        if (raw) {
+            const list = JSON.parse(raw);
+            if (Array.isArray(list)) {
+                customList = list.filter(item => !item.isDefault);
+            }
+        }
+    } catch (e) {}
+    return [...DEFAULT_FIGHTERS, ...customList];
+}
+
+function saveRoster(list) {
+    try {
+        const customOnly = list.filter(item => !item.isDefault);
+        localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(customOnly));
+    } catch (e) {}
+}
+
+let fighterRoster = loadRoster();
+let selectedP1Id = fighterRoster[0].id;
+let selectedP2Id = (fighterRoster[1] || fighterRoster[0]).id;
+let selectedSlotIds = [
+    fighterRoster[0].id,
+    (fighterRoster[1] || fighterRoster[0]).id,
+    (fighterRoster[2] || fighterRoster[0]).id,
+    (fighterRoster[3] || fighterRoster[0]).id
+];
+let battlePlayerCount = 2;
+let playerData = fighterRoster[0];
+let selectingSlot = 0;
+let editingFighterId = null;
+let pendingDeleteId = null;
+
+// マルチプレイ状態
+let isMultiMode = false;
+let isRoomHost = false;
+let multiRoomCode = '';
+let multiChannel = null;
+let mySlotIndex = 0;
+let multiReady = [false, false, false, false];
+let multiConnected = [true, false, false, false];
+let multiRemovedSlots = [false, false, false, false];
+let multiProfiles = [null, null, null, null];
+
+// ストーリークリア状態管理（テストのため一時的にロック解除）
+function isStoryCleared() {
+    return true;
+}
+
+function markStoryCleared() {
+    try {
+        localStorage.setItem(STORY_CLEARED_KEY, '1');
+    } catch (e) {}
+    updateTitleLockUI();
+}
+
+function updateTitleLockUI() {
+    const unlocked = isStoryCleared();
+    ['btn-to-solo', 'btn-to-multi', 'btn-to-creator'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.toggle('opacity-60', !unlocked);
+        btn.classList.toggle('grayscale', !unlocked);
+        const existingLock = btn.querySelector('.lock-badge');
+        if (!unlocked && !existingLock) {
+            const badge = document.createElement('span');
+            badge.className = 'lock-badge absolute top-1.5 right-2 text-lg';
+            badge.textContent = '🔒';
+            btn.appendChild(badge);
+        } else if (unlocked && existingLock) {
+            existingLock.remove();
+        }
+    });
+}
+
+// ==================== 画面切り替え ====================
+function stopBattleLoop() {
+    if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+    }
+    countdownTimers.forEach(t => clearTimeout(t));
+    countdownTimers = [];
+}
+
+function showScreen(screenId) {
+    if (screenId !== 'screen-battle') stopBattleLoop();
+    [
+        'screen-title',
+        'screen-multi-menu',
+        'screen-creator-menu',
+        'screen-fighter-list',
+        'screen-select',
+        'screen-stage-select',
+        'screen-story',
+        'screen-story-prebattle',
+        'screen-credits',
+        'screen-creator',
+        'screen-battle'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+    document.getElementById(screenId).classList.remove('hidden');
+
+    if (screenId === 'screen-battle') {
+        BGM.play('battle');
+    } else if (screenId === 'screen-credits') {
+        BGM.play('credits');
+    } else if (screenId === 'screen-story') {
+        // ストーリー画面のBGMは各シーン（prologue / bg / line）側で制御する
+    } else {
+        BGM.play('menu');
+    }
+    if (screenId === 'screen-title') {
+        updateTitlePreview();
+        updateTitleLockUI();
+    }
+    if (screenId === 'screen-fighter-list') renderFighterList();
+    if (screenId === 'screen-select') renderSelectScreen();
+    if (screenId === 'screen-stage-select') renderStageSelectScreen();
+    if (screenId === 'screen-creator') initCreatorScreen();
+    if (screenId === 'screen-battle') startBattle();
+}
+
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.remove('opacity-0', 'translate-y-[-20px]');
+    toast.classList.add('opacity-100', 'translate-y-0');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-[-20px]');
+    }, 2400);
+}
+
+function loadStageBgImage(key, onLoad) {
+    const baseName = STAGE_BG_FILES[key];
+    if (!baseName) return;
+    const exts = ['.PNG', '.png', '.jpg', '.jpeg'];
+    let idx = 0;
+    const tryNext = () => {
+        if (idx >= exts.length) return;
+        const img = new Image();
+        img.onload = () => onLoad(img);
+        img.onerror = () => {
+            idx++;
+            tryNext();
+        };
+        img.src = baseName + exts[idx];
+    };
+    tryNext();
+}
+
+function applyStoryBackground(key) {
+    const bgEl = document.getElementById('story-bg');
+    if (!bgEl) return;
+    const fallback = STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan;
+    bgEl.style.backgroundImage = fallback;
+    loadStageBgImage(key, (img) => {
+        bgEl.style.backgroundImage = `url("${img.src}")`;
+    });
+}
+
+function getSlotColors(idx) {
+    const palette = [
+        { btn: 'bg-red-600 text-white border-2 border-slate-900', badge: 'bg-red-600 text-white', card: 'from-red-500 to-rose-700', text: 'text-red-700' },
+        { btn: 'bg-blue-600 text-white border-2 border-slate-900', badge: 'bg-blue-600 text-white', card: 'from-blue-500 to-sky-700', text: 'text-blue-700' },
+        { btn: 'bg-emerald-600 text-white border-2 border-slate-900', badge: 'bg-emerald-600 text-white', card: 'from-emerald-500 to-teal-700', text: 'text-emerald-700' },
+        { btn: 'bg-amber-500 text-slate-900 border-2 border-slate-900', badge: 'bg-amber-500 text-slate-900', card: 'from-amber-400 to-orange-600', text: 'text-amber-700' }
+    ];
+    return palette[idx] || palette[0];
+}
+
+// ストーリーモード状態変数
+let isStoryMode = false;
+let isStoryBattle = false;
+let storyReturnToPrebattle = false;
+let storyReturnToStory = false;
+let storyQueue = [];
+let storyStep = 0;
+let currentStoryEnemyId = null;
+let currentBattleBgKey = null;
+let currentBattleBgImg = null;
+let selectedStageKey = 'RANDOM';
+let morganaUseNormalSprite = false;
+
+function updateTitlePreview() {
+    playerData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    const tInfo = FIGHTER_TYPES[playerData.type] || FIGHTER_TYPES.punch;
+    const imgEl = document.getElementById('title-preview-img');
+    imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = getFallbackFighterImage(playerData);
+    };
+    imgEl.src = playerData.image;
+    document.getElementById('title-preview-name').textContent = playerData.name;
+    const typeEl = document.getElementById('title-preview-type');
+    typeEl.textContent = tInfo.label;
+    typeEl.className = `text-xs font-black px-2.5 py-0.5 rounded-full mt-1 ${tInfo.badge}`;
+    document.getElementById('title-preview-stats').textContent = `HP:${playerData.hp} / 攻:${playerData.atk} / 速:${playerData.spd || 100}`;
+}
+
+// ==================== ストーリーモード定義 ====================
+function buildStoryQueue() {
+    return [
+        { type: 'prologue' },
+        { type: 'create' },
+        { type: 'bg', key: 'morgana' },
+        { type: 'line', s: 'm', t: '大変よ！大変よぉ～！！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'あ！あなたが世界を救う英雄ねぇ？', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'わたくしはモルガナ、美しい魔女なのだけれど…', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'そんな美しい魔女から、あなたに頼みがあるの！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: '古文書に描かれていた化物たちが、意思を持ってこの世界に逃げ出してしまったのよぉ！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'わたくしも頑張ってはみたけれど、封印できないのよぉ！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'お願い！化物たちを書に戻す手伝いをして頂戴！', showEnemy: 'default_morgana' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'わっかりましたァ！！',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'いい返事ねぇ！助かるわぁ！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'それじゃあ、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'よろしく頼んだわよぉ～！', showEnemy: 'default_morgana' }
+                    ]
+                },
+                {
+                    text: 'あなたも化物では？',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'ひどいわねぇ！よく言われるけど、わたくしは人間よぉ！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'とにかく、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: '頼んだわぁ～！', showEnemy: 'default_morgana' }
+                    ]
+                }
+            ]
+        },
+
+        // たねがえる平原
+        { type: 'bg', key: 'daneyan', chapter: '～たねがえる平原～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'なんだこの意味の分からない風景は…' },
+        { type: 'line', s: 'da', t: 'けろけろ！けろけろ～', showEnemy: 'default_daneyan' },
+        { type: 'line', s: 'da', t: 'けろけろぴ～', showEnemy: 'default_daneyan' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'お前、古文書の化物だな！？',
+                    lines: [
+                        { type: 'line', s: 'da', t: '失礼ぴね！だねやんはお餅の妖精ぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: 'ここでカエルのふりをするアルバイトをしてるんだぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: '営業妨害すんなぴ！帰ってもらうぴ！', showEnemy: 'default_daneyan' }
+                    ]
+                },
+                {
+                    text: 'どうみてもカエルじゃないだろ！',
+                    lines: [
+                        { type: 'line', s: 'da', t: 'だねやんはどう見てもカエルぴ！けろけろ～', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: '完璧な擬態を見抜かれて腹が立つぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: 'ぶっとばすぴ！', showEnemy: 'default_daneyan' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_daneyan', bgKey: 'daneyan' },
+
+        // 下水道
+        { type: 'bg', key: 'mikkii', chapter: '～下水道～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'この下水道に、小悪魔ネズミがいると書いてあるが…' },
+        { type: 'line', s: 'mi', t: 'ちゅう！', showEnemy: 'default_mikkii' },
+        { type: 'line', s: 'mi', t: 'ちゅちゅう？', showEnemy: 'default_mikkii' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '古文書のネズミめ！書に帰してやる！',
+                    lines: [
+                        { type: 'line', s: 'mi', t: 'ちゅう！！ちゅちゅう！！', showEnemy: 'default_mikkii' },
+                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ（怒）', showEnemy: 'default_mikkii' }
+                    ]
+                },
+                {
+                    text: 'ドブネズミ！',
+                    lines: [
+                        { type: 'line', s: 'mi', t: 'ぢゅぢゅう（げきおこ）', showEnemy: 'default_mikkii' },
+                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ！！', showEnemy: 'default_mikkii' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_mikkii', bgKey: 'mikkii' },
+
+        // 海底
+        { type: 'bg', key: 'mermaidea', chapter: '～海底～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '次は海か。ここに美しい人魚姫がいるらしい…' },
+        { type: 'line', s: 'me', t: 'あら？お客さんかしら', showEnemy: 'unlock_mermaidea' },
+        { type: 'line', s: 'me', t: 'こんにちは、人間さん', showEnemy: 'unlock_mermaidea' },
+        { type: 'line', s: 'me', t: 'こんなところに来るなんて、何か用でもあるのかしら？', showEnemy: 'unlock_mermaidea' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '古文書の人魚だな！書に帰れ！',
+                    lines: [
+                        { type: 'line', s: 'me', t: 'ひどい！せっかく外の世界に出られたのに！', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: '本物の海にだって入れたのに、わたしの夢を奪うなんて！', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: 'あなたには海の藻屑になってもらうわ！', showEnemy: 'unlock_mermaidea' }
+                    ]
+                },
+                {
+                    text: '昨日はカレイの煮つけを食べました',
+                    lines: [
+                        { type: 'line', s: 'me', t: 'お魚ちゃんを食べたの！？', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: 'わたしの愛しいお魚ちゃんを食べるなんて…しかも煮つけ！？', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: '許さない…渦潮に呑まれて消えてもらうわ！', showEnemy: 'unlock_mermaidea' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_mermaidea', bgKey: 'mermaidea' },
+
+        // ラボ
+        { type: 'bg', key: 'veneno', chapter: '～ラボ～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '嫌な感じの薬品の匂いだ…でもここに、毒性鉱物の化物がいるらしいからな…' },
+        { type: 'line', s: 'v', t: 'ちょっとちょっと！勝手に入ってきてどうしたの？', showEnemy: 'unlock_veneno' },
+        { type: 'line', s: 'v', t: 'もしかして、元の世界に帰してやるとかそんな感じ？', showEnemy: 'unlock_veneno' },
+        { type: 'line', s: 'v', t: 'やだー！俺ここが気に入っちゃったし！', showEnemy: 'unlock_veneno' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '話が早いな。とっとと帰れ！',
+                    lines: [
+                        { type: 'line', s: 'v', t: 'やだね！', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: '今度俺の弟も連れてくる予定なんだから…', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: '悪い子のお前にはちょっとだけ眠ってもらっちゃうにょん！', showEnemy: 'unlock_veneno' }
+                    ]
+                },
+                {
+                    text: '喋り方キモ！！',
+                    lines: [
+                        { type: 'line', s: 'v', t: 'えぇ！？俺キモい！？', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: 'あーー傷ついた！今からめっちゃ泣くよ！？', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: 'ぴえ～～ん（TT）', showEnemy: 'unlock_veneno' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_veneno', bgKey: 'veneno' },
+
+        // メルヘンの国
+        { type: 'bg', key: 'macaron', chapter: '～メルヘンの国～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'なんだかゆめかわな空間に来てしまったが…ここにいる魔法少女を探さないとだな' },
+        { type: 'line', s: 'ma', t: 'おっすおっす！', showEnemy: 'unlock_macaron' },
+        { type: 'line', s: 'ma', t: 'あたしは魔法少女のまかろん！こっちはオウムのフジ2ごうだよ', showEnemy: 'unlock_macaron' },
+        { type: 'line', s: 'ma', t: 'さあフジ2ごう、あいさつしな', showEnemy: 'unlock_macaron' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '魔法少女め！書に帰ってもらう！',
+                    lines: [
+                        { type: 'line', s: 'ma', t: 'え"ぇ"！？なんか急展開すぎね！？', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'あたしのパワーをなめてたらあかんからね！', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'いざ、生き残りをかけた戦いじゃあ！！', showEnemy: 'unlock_macaron' }
+                    ]
+                },
+                {
+                    text: 'そのオウム、触ってもいいか？',
+                    lines: [
+                        { type: 'line', s: 'ma', t: 'いいけど、フジ2ごう結構重いよ？', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'あんたじゃ腕折れると思うけど…', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'んじゃわかった！あたしと勝負して、勝ったらフジ2ごうを触ってもいいよ！', showEnemy: 'unlock_macaron' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_macaron', bgKey: 'macaron' },
+
+        // だねやんマート
+        { type: 'bg', key: 'otane', chapter: '～だねやんマート～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '少し疲れたから、コンビニで一休みするか…' },
+        { type: 'line', s: 'o', t: 'あ、どうも', showEnemy: 'unlock_otane' },
+        { type: 'line', s: 'o', t: 'だねやんがお世話になったらしいですやん', showEnemy: 'unlock_otane' },
+        { type: 'line', s: 'o', t: 'なんかほんとすみません', showEnemy: 'unlock_otane' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '最初のカエルの仲間か？',
+                    lines: [
+                        { type: 'line', s: 'o', t: 'あ、一応友達です', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'おたねのことも書に帰してくれるんですか？', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'あ、でもなんか流れ的に…バトルします？', showEnemy: 'unlock_otane' }
+                    ]
+                },
+                {
+                    text: 'カエルよりずいぶんまともそうだな…',
+                    lines: [
+                        { type: 'line', s: 'o', t: 'まあ、そうでしょうね', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'だねやんがハジけすぎではある', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'とりあえずバトルでもします…？', showEnemy: 'unlock_otane' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_otane', bgKey: 'otane' },
+
+        // 横断歩道前
+        { type: 'bg', key: 'kagi', chapter: '～横断歩道前～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '首なしの警官がいるって、本当ならかなり怖いが…' },
+        { type: 'line', s: 'k', t: '交通安全…交通安全…', showEnemy: 'default_kagi' },
+        { type: 'line', s: 'k', t: '子供大事…安全下校…', showEnemy: 'default_kagi' },
+        { type: 'line', s: 'k', t: '歩行者優先…', showEnemy: 'default_kagi' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'ば、化物！とっとと書に戻れ！',
+                    lines: [
+                        { type: 'line', s: 'k', t: '古文書…？', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '不可能…子供大事…', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '治安維持…危険排除…', showEnemy: 'default_kagi' }
+                    ]
+                },
+                {
+                    text: 'ギャーーっ！！出たぁーー！！',
+                    lines: [
+                        { type: 'line', s: 'k', t: '…？', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '悲鳴…悲鳴…', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '安全安心…心配無用…', showEnemy: 'default_kagi' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_kagi', bgKey: 'kagi' },
+
+        // 最終決戦：モルガナ
+        { type: 'bg', key: 'morgana', chapter: '～最終決戦～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'モルガナ！すべての化物を書に帰してきたぞ！' },
+        { type: 'line', s: 'm', t: 'あらぁ！やるじゃなぁい！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'それじゃあ、最後に…', showEnemy: 'default_morgana', bgm: 'stop' },
+        { type: 'line', s: 'm', t: 'わたくしを倒せたら、あなたを真の英雄として認めてあげるわぁ！', showEnemy: 'default_morgana', morganaNormal: true, bgm: 'serious' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'な、なにぃいいい！！',
+                    lines: [
+                        { type: 'line', s: 'm', t: '良い反応をするじゃなぁい…', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'この現実世界に出てくる方法を見つけたのも、すべてわたくしの魔法によるものよぉ', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'でも、あまりに皆が暴れるものだから、わたくしが掠れてはいけないと思って…', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'あなたには最初から、邪魔者の排除をお願いしていたのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'さあ、決着をつけようじゃなぁい！', showEnemy: 'default_morgana', morganaNormal: true }
+                    ]
+                },
+                {
+                    text: '予想通りの展開だな',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'な、なんでそんなこと言うのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'で、でも、あなたは知らないわぁ、わたくしが現実にやってきた真の理由を！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'もう知る必要もないけれど…だってあなたは、もうすぐあの世行きだもの！', showEnemy: 'default_morgana', morganaNormal: true }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_morgana', bgKey: 'morgana' },
+
+        // エンディング
+        { type: 'bg', key: 'morgana', hideEnemy: true, bgm: 'menu' },
+        { type: 'line', s: 'sys', t: 'こうして、英雄[名前]によって、古文書の化物たちは皆、書の世界へと帰り…', bgm: 'menu' },
+        { type: 'line', s: 'sys', t: '再び世界の均衡は保たれたのであった！\nめでたしめでたし！', bgm: 'menu' },
+        { type: 'credits' }
+    ];
+}
+
+function updateStorySprites(enemyId) {
+    const pSprite = document.getElementById('story-player-sprite');
+    const eSprite = document.getElementById('story-enemy-sprite');
+
+    // 左：自作キャラ（常時表示・右向き）
+    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    pSprite.onerror = () => {
+        pSprite.onerror = null;
+        pSprite.src = getFallbackFighterImage(pData);
+    };
+    pSprite.src = pData.image;
+    pSprite.style.transform = 'scaleX(1)';
+
+    // 右：敵キャラ
+    if (!enemyId) {
+        eSprite.onload = null;
+        eSprite.onerror = null;
+        eSprite.classList.add('hidden');
+        eSprite.removeAttribute('src');
+        eSprite.removeAttribute('data-src');
+        currentStoryEnemyId = null;
+        return;
+    }
+    const eData = fighterRoster.find(f => f.id === enemyId);
+    if (!eData) {
+        eSprite.onload = null;
+        eSprite.onerror = null;
+        eSprite.classList.add('hidden');
+        eSprite.removeAttribute('src');
+        eSprite.removeAttribute('data-src');
+        currentStoryEnemyId = null;
+        return;
+    }
+
+    let spriteSrc = eData.image;
+    let transformStyle = 'scaleX(-1)';
+    if (enemyId === 'default_morgana') {
+        // モルガナは最初はアピール時の姿（反転なし）、通常時は左向き（scaleX(-1)）
+        if (!morganaUseNormalSprite && eData.appealImage) {
+            spriteSrc = eData.appealImage;
+            transformStyle = 'scaleX(1)';
+        } else {
+            spriteSrc = eData.image;
+            transformStyle = 'scaleX(-1)';
+        }
+    }
+
+    const isSameSprite = (currentStoryEnemyId === enemyId && eSprite.getAttribute('data-src') === spriteSrc);
+    currentStoryEnemyId = enemyId;
+    eSprite.style.transform = transformStyle;
+
+    if (!isSameSprite) {
+        // 前のキャラ画像が一瞬見えるのを防ぐため一度非表示＆クリア
+        eSprite.classList.add('hidden');
+        eSprite.onload = () => {
+            if (eSprite.getAttribute('data-src') === spriteSrc) {
+                eSprite.classList.remove('hidden');
+            }
+        };
+        eSprite.onerror = () => {
+            eSprite.onerror = null;
+            eSprite.src = getFallbackFighterImage(eData);
+            eSprite.classList.remove('hidden');
+        };
+        eSprite.setAttribute('data-src', spriteSrc);
+        eSprite.src = spriteSrc;
+    } else {
+        eSprite.classList.remove('hidden');
+    }
+}
+
+function startStoryMode() {
+    isStoryMode = true;
+    isStoryBattle = false;
+    isMultiMode = false;
+    morganaUseNormalSprite = false;
+    storyQueue = buildStoryQueue();
+    storyStep = 0;
+    document.getElementById('story-chapter-badge').classList.add('hidden');
+    document.getElementById('story-prologue-overlay').classList.add('hidden');
+    updateStorySprites(null);
+    showScreen('screen-story');
+    advanceStory();
+}
+
+function openStoryPrebattle(enemyId, bgKey) {
+    const enemy = fighterRoster.find(f => f.id === enemyId) || fighterRoster[0];
+    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    const tInfo = FIGHTER_TYPES[enemy.type] || FIGHTER_TYPES.punch;
+
+    currentStoryEnemyId = enemyId;
+    currentBattleBgKey = bgKey;
+
+    document.getElementById('prebattle-title').textContent = `${enemy.name} をたおせ！`;
+    document.getElementById('prebattle-player-name').textContent = pData.name;
+    const pImg = document.getElementById('prebattle-player-img');
+    pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); };
+    pImg.src = pData.image;
+
+    const eImg = document.getElementById('prebattle-enemy-img');
+    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(enemy); };
+    eImg.src = enemy.image;
+
+    const typeBadge = document.getElementById('prebattle-enemy-type');
+    typeBadge.textContent = `${tInfo.label}タイプ`;
+    typeBadge.className = `inline-block font-arcade text-base px-4 py-1 rounded-xl border-2 border-slate-900 ${tInfo.badge}`;
+
+    document.getElementById('prebattle-val-hp').textContent = enemy.hp;
+    document.getElementById('prebattle-val-atk').textContent = enemy.atk;
+    document.getElementById('prebattle-val-spd').textContent = enemy.spd || 100;
+    document.getElementById('prebattle-bar-hp').style.width = `${Math.min(100, (enemy.hp / 150) * 100)}%`;
+    document.getElementById('prebattle-bar-atk').style.width = `${Math.min(100, (enemy.atk / 150) * 100)}%`;
+    document.getElementById('prebattle-bar-spd').style.width = `${Math.min(100, ((enemy.spd || 100) / 150) * 100)}%`;
+
+    document.getElementById('prebattle-enemy-desc').textContent = FIGHTER_LORE[enemy.id] || tInfo.desc;
+
+    showScreen('screen-story-prebattle');
+}
+
+function advanceStory() {
+    if (storyStep >= storyQueue.length) {
+        isStoryMode = false;
+        showScreen('screen-title');
+        return;
+    }
+    const item = storyQueue[storyStep];
+    storyStep += 1;
+
+    if (item.type === 'bg') {
+        applyStoryBackground(item.key);
+        if (item.bgm === 'stop') BGM.stop();
+        else if (item.bgm) BGM.play(item.bgm);
+        else BGM.play('story');
+        const ch = document.getElementById('story-chapter-badge');
+        if (item.chapter) {
+            ch.textContent = item.chapter;
+            ch.classList.remove('hidden');
+        } else {
+            ch.classList.add('hidden');
+        }
+        if (item.hideEnemy) updateStorySprites(null);
+        advanceStory();
+        return;
+    }
+
+    if (item.type === 'prologue') {
+        BGM.play('serious');
+        const pOverlay = document.getElementById('story-prologue-overlay');
+        pOverlay.classList.remove('hidden');
+        ['prologue-line-1', 'prologue-line-2', 'prologue-line-3', 'prologue-next-hint'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('prologue-line');
+            void el.offsetWidth;
+            el.classList.add('prologue-line');
+        });
+        return;
+    }
+
+    if (item.type === 'create') {
+        document.getElementById('story-prologue-overlay').classList.add('hidden');
+        storyReturnToStory = true;
+        storyReturnToPrebattle = false;
+        editingFighterId = null;
+        showScreen('screen-creator');
+        showToast('キミの英雄をつくろう！');
+        return;
+    }
+
+    if (item.type === 'battle') {
+        openStoryPrebattle(item.enemyId, item.bgKey);
+        return;
+    }
+
+    if (item.type === 'credits') {
+        markStoryCleared();
+        unlockTitle('story_clear');
+        showScreen('screen-credits');
+        const cEl = document.getElementById('credits-content');
+        const fEl = document.getElementById('credits-final-msg');
+        cEl.classList.remove('credits-roll', 'hidden');
+        fEl.classList.add('hidden');
+        fEl.classList.remove('credits-final-show');
+        void cEl.offsetWidth;
+        cEl.classList.add('credits-roll');
+        cEl.onanimationend = () => {
+            cEl.classList.add('hidden');
+            fEl.classList.remove('hidden');
+            void fEl.offsetWidth;
+            fEl.classList.add('credits-final-show');
+        };
+        return;
+    }
+
+    if (item.type === 'choice') {
+        const choicesEl = document.getElementById('story-choices');
+        choicesEl.innerHTML = '';
+        choicesEl.classList.remove('hidden');
+        document.getElementById('story-next-hint').classList.add('hidden');
+        item.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-arcade w-full max-w-lg bg-amber-300 hover:bg-amber-200 text-slate-900 font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl border-4 border-slate-900 shadow-xl';
+            btn.textContent = `→ ${opt.text}`;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                choicesEl.classList.add('hidden');
+                document.getElementById('story-next-hint').classList.remove('hidden');
+                storyQueue.splice(storyStep, 0, ...opt.lines);
+                advanceStory();
+            });
+            choicesEl.appendChild(btn);
+        });
+        return;
+    }
+
+    if (item.type === 'line') {
+        if (item.bgm === 'stop') {
+            BGM.stop();
+        } else if (item.bgm) {
+            BGM.play(item.bgm);
+        }
+        if (item.morganaNormal) {
+            morganaUseNormalSprite = true;
+        }
+        if (item.showEnemy) {
+            updateStorySprites(item.showEnemy);
+        } else if (item.s === 'sys') {
+            updateStorySprites(currentStoryEnemyId);
+        } else {
+            updateStorySprites(currentStoryEnemyId);
+        }
+        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+        const spInfo = STORY_SPEAKERS[item.s] || STORY_SPEAKERS.sys;
+        document.getElementById('story-speaker').textContent = spInfo.label.replace('[名前]', pData.name);
+        document.getElementById('story-text').textContent = item.t.replaceAll('[名前]', pData.name);
+    }
+}
+
+document.getElementById('story-textbox').addEventListener('click', () => {
+    if (!document.getElementById('story-choices').classList.contains('hidden')) return;
+    advanceStory();
+});
+document.getElementById('story-prologue-overlay').addEventListener('click', () => {
+    document.getElementById('story-prologue-overlay').classList.add('hidden');
+    advanceStory();
+});
+
+// ==================== つくったファイター一覧 ====================
+function renderFighterList() {
+    const grid = document.getElementById('fighter-list-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    fighterRoster.forEach(f => {
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const card = document.createElement('div');
+        card.className = 'bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 shadow-sm';
+        card.innerHTML = `
+            <div class="w-full h-28 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-arcade text-base text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+            <div class="text-[10px] font-bold text-slate-600">HP:${f.hp} / 攻:${f.atk} / 速:${f.spd || 100}</div>
+            <div class="flex gap-1.5 w-full mt-1">
+                <button type="button" data-act="use" class="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs py-1.5 rounded-lg border-2 border-slate-900">つかう</button>
+                ${f.isDefault ? '' : `
+                    <button type="button" data-act="edit" class="bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs px-2.5 py-1.5 rounded-lg border-2 border-sky-400">編集</button>
+                    <button type="button" data-act="del" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs px-2.5 py-1.5 rounded-lg border-2 border-rose-400">削除</button>
+                `}
+            </div>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = getFallbackFighterImage(f);
+        };
+        card.querySelector('[data-act="use"]').addEventListener('click', () => {
+            selectedP1Id = f.id;
+            selectedSlotIds[0] = f.id;
+            playerData = f;
+            showToast(`「${f.name}」をマイファイターにしました！`);
+        });
+        const editBtn = card.querySelector('[data-act="edit"]');
+        if (editBtn) {
+            editBtn.addEventListener('click', () => {
+                editingFighterId = f.id;
+                storyReturnToPrebattle = false;
+                storyReturnToStory = false;
+                showScreen('screen-creator');
+            });
+        }
+        const delBtn = card.querySelector('[data-act="del"]');
+        if (delBtn) {
+            delBtn.addEventListener('click', () => {
+                pendingDeleteId = f.id;
+                document.getElementById('delete-confirm-modal').classList.remove('hidden');
+            });
+        }
+        grid.appendChild(card);
+    });
+}
+
+// ==================== マルチプレイ（BroadcastChannel・最大4人） ====================
+function openMultiChannel(code) {
+    if (multiChannel) {
+        try { multiChannel.close(); } catch (e) {}
+    }
+    multiRoomCode = code;
+    multiChannel = new BroadcastChannel(`original_fighters_room_${code}`);
+    multiChannel.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === 'join' && isRoomHost) {
+            // 空いているスロット（1〜3）を割り当て
+            let assigned = -1;
+            for (let i = 1; i < 4; i++) {
+                if (!multiConnected[i]) {
+                    assigned = i;
+                    break;
+                }
+            }
+            if (assigned === -1) return;
+            multiConnected[assigned] = true;
+            multiRemovedSlots[assigned] = false;
+            if (msg.profile) multiProfiles[assigned] = msg.profile;
+            if (assigned >= battlePlayerCount) battlePlayerCount = assigned < 2 ? 2 : 4;
+            multiChannel.postMessage({
+                type: 'sync',
+                assignedSlot: assigned,
+                joinerId: msg.joinerId,
+                selectedSlotIds,
+                multiReady,
+                multiConnected,
+                multiRemovedSlots,
+                multiProfiles,
+                battlePlayerCount
+            });
+            renderSelectScreen();
+            showToast(`${assigned + 1}P が参加しました！`);
+        } else if (msg.type === 'sync' && !isRoomHost) {
+            if (msg.joinerId && msg.joinerId === window._myJoinerId && typeof msg.assignedSlot === 'number') {
+                mySlotIndex = msg.assignedSlot;
+            }
+            selectedSlotIds = msg.selectedSlotIds;
+            multiReady = msg.multiReady;
+            multiConnected = msg.multiConnected;
+            if (msg.multiRemovedSlots) multiRemovedSlots = msg.multiRemovedSlots;
+            if (msg.multiProfiles) multiProfiles = msg.multiProfiles;
+            battlePlayerCount = msg.battlePlayerCount || battlePlayerCount;
+            renderSelectScreen();
+        } else if (msg.type === 'pick') {
+            selectedSlotIds[msg.slot] = msg.fighterId;
+            renderSelectScreen();
+        } else if (msg.type === 'ready') {
+            multiReady[msg.slot] = msg.ready;
+            renderSelectScreen();
+        } else if (msg.type === 'goto-stage') {
+            selectedSlotIds = msg.selectedSlotIds;
+            battlePlayerCount = msg.battlePlayerCount || battlePlayerCount;
+            selectedStageKey = msg.stageKey || selectedStageKey;
+            showScreen('screen-stage-select');
+        } else if (msg.type === 'stage-pick') {
+            selectedStageKey = msg.stageKey;
+            renderStageSelectScreen();
+        } else if (msg.type === 'start') {
+            selectedSlotIds = msg.selectedSlotIds;
+            battlePlayerCount = msg.battlePlayerCount || battlePlayerCount;
+            currentBattleBgKey = msg.stageKey || null;
+            isStoryBattle = false;
+            showScreen('screen-battle');
+        }
+    };
+}
+
+function generateRoomCode() {
+    return String(Math.floor(10000 + Math.random() * 90000));
+}
+
+// ==================== スマブラ風ファイター選択 ====================
+function getSlotLabel(idx) {
+    if (isMultiMode) {
+        if (idx === 0) return '1P (HOST)';
+        return multiConnected[idx] ? `${idx + 1}P` : `CPU${idx}`;
+    }
+    return idx === 0 ? '1P' : `CPU${idx}`;
+}
+function areAllMultiPlayersReady() {
+    let connectedCount = 0;
+    for (let i = 0; i < battlePlayerCount; i++) {
+        if (multiConnected[i]) {
+            connectedCount++;
+            if (!multiReady[i]) return false;
+        }
+    }
+    return connectedCount >= 2;
+}
+
+function updateSelectSlotButtons() {
+    document.getElementById('multi-room-badge').classList.toggle('hidden', !isMultiMode);
+    document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode && !isRoomHost);
+    document.getElementById('btn-ready-toggle').classList.toggle('hidden', !isMultiMode);
+    if (isMultiMode) {
+        document.getElementById('multi-room-code-text').textContent = multiRoomCode;
+        const readyBtn = document.getElementById('btn-ready-toggle');
+        const myReady = multiReady[mySlotIndex];
+        readyBtn.textContent = myReady ? '✅ 準備OK（解除）' : '⬜ 準備完了にする';
+        readyBtn.className = myReady
+            ? 'w-full font-arcade text-base bg-emerald-500 hover:bg-emerald-400 text-white py-2 px-3 rounded-xl border-2 border-white'
+            : 'w-full font-arcade text-base bg-slate-600 hover:bg-slate-500 text-white py-2 px-3 rounded-xl border-2 border-white';
+
+        const startBtn = document.getElementById('btn-start-match');
+        const allReady = areAllMultiPlayersReady();
+        startBtn.disabled = !(isRoomHost && allReady);
+        startBtn.classList.toggle('opacity-50', !(isRoomHost && allReady));
+        startBtn.textContent = isRoomHost ? (allReady ? 'ステージ選択へ' : '全員の準備待ち') : 'ホスト選択待ち';
+    } else {
+        const startBtn = document.getElementById('btn-start-match');
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-50');
+        startBtn.textContent = 'ステージ選択へ';
+    }
+
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+        const idx = Number(btn.dataset.slot);
+        const wClass = idx === 0 ? 'w-[78px]' : 'w-[68px]';
+        if (idx >= battlePlayerCount) {
+            btn.className = `slot-btn invisible pointer-events-none ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
+            return;
+        }
+        const label = getSlotLabel(idx);
+        const activeIdx = isMultiMode ? mySlotIndex : selectingSlot;
+        if (activeIdx === idx) {
+            btn.className = `slot-btn ${wClass} px-1.5 py-1 rounded-lg ${getSlotColors(idx).btn} whitespace-nowrap`;
+            btn.textContent = `${label}`;
+        } else {
+            btn.className = `slot-btn ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
+            btn.textContent = label;
+        }
+    });
+}
+
+function renderSelectScreen() {
+    if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
+    updateSelectSlotButtons();
+    const grid = document.getElementById('select-grid');
+    grid.innerHTML = '';
+
+    const randCard = document.createElement('button');
+    randCard.type = 'button';
+    randCard.className = 'relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center justify-center gap-1 transition hover:scale-[1.03]';
+    randCard.innerHTML = `
+        <div class="w-full h-20 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div>
+        <div class="font-black text-xs text-slate-900">おまかせ</div>
+        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900 border border-slate-600">RANDOM</span>
+    `;
+    randCard.addEventListener('click', () => {
+        const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+        selectedSlotIds[targetSlot] = 'RANDOM';
+        if (isMultiMode && multiChannel) {
+            multiChannel.postMessage({ type: 'pick', slot: targetSlot, fighterId: 'RANDOM' });
+        }
+        SoundFX.init();
+        SoundFX.playChargeTick(2);
+        if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
+        renderSelectScreen();
+    });
+    grid.appendChild(randCard);
+
+    fighterRoster.forEach(f => {
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const badges = [];
+        for (let s = 0; s < battlePlayerCount; s++) {
+            if (selectedSlotIds[s] === f.id) {
+                badges.push(`<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${getSlotColors(s).badge}">${getSlotLabel(s)}</span>`);
+            }
+        }
+        const isP1 = selectedSlotIds[0] === f.id;
+        const isP2 = selectedSlotIds[1] === f.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `relative bg-white border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center gap-1 transition hover:scale-[1.03] ${isP1 ? 'select-card-active-p1' : ''} ${isP2 ? 'select-card-active-p2' : ''}`;
+        card.innerHTML = `
+            <div class="absolute top-1 left-1 flex gap-0.5 flex-wrap">${badges.join('')}</div>
+            <div class="w-full h-20 bg-checker rounded-xl border border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-black text-xs text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = getFallbackFighterImage(f);
+        };
+        card.addEventListener('click', () => {
+            const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+            selectedSlotIds[targetSlot] = f.id;
+            if (targetSlot === 0) {
+                selectedP1Id = f.id;
+                playerData = f;
+            } else if (targetSlot === 1) {
+                selectedP2Id = f.id;
+            }
+            if (isMultiMode && multiChannel) {
+                multiChannel.postMessage({ type: 'pick', slot: targetSlot, fighterId: f.id });
+            }
+            SoundFX.init();
+            SoundFX.playChargeTick(targetSlot === 0 ? 1 : 2);
+            if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
+            renderSelectScreen();
+        });
+        grid.appendChild(card);
+    });
+
+    const panel = document.getElementById('selected-slots-panel');
+    panel.className = `flex-1 grid gap-2 ${battlePlayerCount === 4 ? 'grid-cols-4' : 'grid-cols-2'}`;
+    panel.innerHTML = '';
+
+    for (let s = 0; s < battlePlayerCount; s++) {
+        if (isMultiMode && multiRemovedSlots[s]) {
+            const emptyBox = document.createElement('div');
+            emptyBox.className = 'bg-slate-800/70 rounded-2xl border-4 border-dashed border-slate-500 p-2 flex flex-col items-center justify-center text-slate-300 text-xs font-black gap-1';
+            emptyBox.innerHTML = `<span>CPUなし</span>${isRoomHost ? `<button type="button" class="mt-1 bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded-lg border border-white text-[10px]">＋ 戻す</button>` : ''}`;
+            const addBtn = emptyBox.querySelector('button');
+            if (addBtn) {
+                addBtn.addEventListener('click', () => {
+                    multiRemovedSlots[s] = false;
+                    if (multiChannel) {
+                        multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
+                    }
+                    renderSelectScreen();
+                });
+            }
+            panel.appendChild(emptyBox);
+            continue;
+        }
+        const col = getSlotColors(s);
+        const slotVal = selectedSlotIds[s];
+        const isRandom = slotVal === 'RANDOM';
+        const fData = isRandom ? null : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
+        const tInfo = fData ? (FIGHTER_TYPES[fData.type] || FIGHTER_TYPES.punch) : null;
+        const prof = isMultiMode && multiConnected[s] ? (s === mySlotIndex ? playerProfile : multiProfiles[s]) : null;
+        const profHtml = prof ? `<div class="text-[9px] font-black text-amber-200 truncate">${prof.upper} ${prof.lower}「${prof.nickname}」</div>` : '';
+        const canRemoveCpu = isMultiMode && isRoomHost && !multiConnected[s];
+        const removeBtnHtml = canRemoveCpu ? `<span data-remove="${s}" class="ml-auto text-[9px] bg-rose-600 hover:bg-rose-500 text-white px-1.5 py-0.5 rounded font-black cursor-pointer">× 削除</span>` : '';
+        const readyTag = isMultiMode
+            ? (multiConnected[s]
+                ? (multiReady[s] ? '<span class="ml-1 text-[9px] bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded font-black">READY</span>' : '<span class="ml-1 text-[9px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-black">WAIT</span>')
+                : '<span class="ml-1 text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded font-black">CPU</span>')
+            : '';
+
+        const box = document.createElement('button');
+        box.type = 'button';
+        box.className = `bg-gradient-to-br ${col.card} rounded-2xl border-4 ${selectingSlot === s ? 'border-amber-300' : 'border-white'} p-2 flex items-center gap-2 text-white shadow-lg text-left min-w-0`;
+        box.innerHTML = `
+            <div class="${battlePlayerCount === 4 ? 'w-14 h-14' : 'w-24 h-24'} bg-checker rounded-xl border-2 border-white flex-shrink-0 overflow-hidden flex items-center justify-center">
+                ${isRandom
+                    ? `<span class="font-arcade ${battlePlayerCount === 4 ? 'text-2xl' : 'text-5xl'} text-slate-900">？</span>`
+                    : `<img src="${fData.image}" class="w-full h-full object-contain">`
+                }
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center flex-wrap mb-0.5 gap-0.5">
+                    <span class="text-[10px] font-black bg-white ${col.text} inline-block px-1.5 py-0.5 rounded-full">${getSlotLabel(s)}</span>
+                    ${readyTag}
+                    ${removeBtnHtml}
+                </div>
+                ${profHtml}
+                <div class="font-arcade ${battlePlayerCount === 4 ? 'text-xs' : 'text-lg'} truncate">${isRandom ? 'おまかせ' : fData.name}</div>
+                <div class="text-[10px] font-bold opacity-90 truncate">${isRandom ? 'バトル開始まで秘密' : tInfo.label}</div>
+                ${battlePlayerCount === 2 ? `<div class="text-[10px] font-bold opacity-90 mt-0.5">${isRandom ? 'HP:??? 攻:??? 速:???' : `HP:${fData.hp} 攻:${fData.atk} 速:${fData.spd || 100}`}</div>` : ''}
+            </div>
+        `;
+        const remSpan = box.querySelector('[data-remove]');
+        if (remSpan) {
+            remSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                multiRemovedSlots[s] = true;
+                if (multiChannel) {
+                    multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
+                }
+                renderSelectScreen();
+            });
+        }
+        const bImg = box.querySelector('img');
+        if (bImg && fData) {
+            bImg.onerror = () => {
+                bImg.onerror = null;
+                bImg.src = getFallbackFighterImage(fData);
+            };
+        }
+        box.addEventListener('click', () => {
+            if (!isMultiMode) {
+                selectingSlot = s;
+                renderSelectScreen();
+            }
+        });
+        panel.appendChild(box);
+    }
+}
+
+// ==================== ステージ選択画面 ====================
+function renderStageSelectScreen() {
+    const grid = document.getElementById('stage-select-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const canPick = !isMultiMode || isRoomHost;
+    const noteEl = document.getElementById('stage-host-note');
+    if (isMultiMode) {
+        noteEl.textContent = isRoomHost ? 'あなたがホスト：ステージを選んでね' : 'ホストがステージを選択中…';
+        noteEl.classList.remove('hidden');
+    } else {
+        noteEl.textContent = 'バトルするステージを選んでね';
+        noteEl.classList.remove('hidden');
+    }
+
+    // おまかせ（ランダム）カード
+    const randCard = document.createElement('button');
+    randCard.type = 'button';
+    randCard.disabled = !canPick;
+    randCard.className = `relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 rounded-2xl p-2 flex flex-col items-center justify-center gap-1.5 transition ${canPick ? 'hover:scale-[1.03]' : 'opacity-70 cursor-not-allowed'} ${selectedStageKey === 'RANDOM' ? 'border-amber-500 ring-4 ring-amber-300' : 'border-slate-800'}`;
+    randCard.innerHTML = `
+        <div class="w-full h-24 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div>
+        <div class="font-black text-xs text-slate-900">おまかせ</div>
+        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900 border border-slate-600">RANDOM</span>
+    `;
+    randCard.addEventListener('click', () => {
+        if (!canPick) return;
+        selectedStageKey = 'RANDOM';
+        if (isMultiMode && multiChannel) {
+            multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
+        }
+        SoundFX.init();
+        SoundFX.playChargeTick(2);
+        renderStageSelectScreen();
+    });
+    grid.appendChild(randCard);
+
+    // 各ステージカード
+    Object.entries(STAGE_BG_FILES).forEach(([key, label]) => {
+        const isSelected = selectedStageKey === key;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = !canPick;
+        card.className = `relative bg-white border-4 rounded-2xl p-2 flex flex-col items-center gap-1.5 transition ${canPick ? 'hover:scale-[1.03]' : 'opacity-70 cursor-not-allowed'} ${isSelected ? 'border-amber-500 ring-4 ring-amber-300 bg-amber-50' : 'border-slate-800'}`;
+        card.innerHTML = `
+            <div class="w-full h-24 rounded-xl border border-slate-300 bg-cover bg-center" style="background-image: ${STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan};"></div>
+            <div class="font-black text-xs text-slate-900 truncate w-full text-center">${label}</div>
+        `;
+        const thumbDiv = card.querySelector('div');
+        loadStageBgImage(key, (img) => {
+            thumbDiv.style.backgroundImage = `url("${img.src}")`;
+        });
+        card.addEventListener('click', () => {
+            if (!canPick) return;
+            selectedStageKey = key;
+            if (isMultiMode && multiChannel) {
+                multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
+            }
+            SoundFX.init();
+            SoundFX.playChargeTick(1);
+            renderStageSelectScreen();
+        });
+        grid.appendChild(card);
+    });
+
+    // 下部プレビュー更新
+    const previewThumb = document.getElementById('selected-stage-thumb');
+    const previewName = document.getElementById('selected-stage-name');
+    if (selectedStageKey === 'RANDOM') {
+        previewThumb.style.backgroundImage = 'none';
+        previewThumb.textContent = '？';
+        previewName.textContent = 'おまかせ（ランダム）';
+    } else {
+        previewThumb.textContent = '';
+        previewThumb.style.backgroundImage = STORY_BG_STYLES[selectedStageKey] || STORY_BG_STYLES.daneyan;
+        loadStageBgImage(selectedStageKey, (img) => {
+            previewThumb.style.backgroundImage = `url("${img.src}")`;
+        });
+        previewName.textContent = STAGE_BG_FILES[selectedStageKey] || selectedStageKey;
+    }
+
+    const startBtn = document.getElementById('btn-stage-start-battle');
+    if (isMultiMode && !isRoomHost) {
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-50');
+        startBtn.textContent = 'ホスト開始待ち';
+    } else {
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-50');
+        startBtn.textContent = 'バトル開始！';
+    }
+}
+
+// ==================== ファイター作成エディタ ====================
+const drawCanvas = document.getElementById('draw-canvas');
+const drawCtx = drawCanvas.getContext('2d');
+let drawTool = 'pen';
+let drawMode = 'normal';
+let isDrawing = false;
+let normalImageData = null;
+let appealImageData = null;
+let currentEditType = 'punch';
+let undoStack = [];
+
+function getCanvasPos(e) {
+    const rect = drawCanvas.getBoundingClientRect();
+    return {
+        x: (e.clientX - rect.left) * (drawCanvas.width / rect.width),
+        y: (e.clientY - rect.top) * (drawCanvas.height / rect.height)
+    };
+}
+
+function pushUndo() {
+    undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+    if (undoStack.length > 20) undoStack.shift();
+}
+
+function setDrawTool(tool) {
+    drawTool = tool;
+    ['pen', 'eraser', 'bucket'].forEach(t => {
+        const el = document.getElementById(`tool-${t}`);
+        if (!el) return;
+        el.className = t === tool
+            ? 'px-2.5 py-1.5 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-bold text-xs'
+            : 'px-2.5 py-1.5 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-bold text-xs';
+    });
+}
+
+function setEditType(type) {
+    currentEditType = type;
+    document.querySelectorAll('.type-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.className = active
+            ? 'type-btn py-2 px-2 rounded-xl border-2 border-slate-900 bg-slate-900 text-amber-400 font-black text-xs transition'
+            : 'type-btn py-2 px-2 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-black text-xs transition';
+    });
+    const info = FIGHTER_TYPES[type] || FIGHTER_TYPES.punch;
+    document.getElementById('type-desc-text').textContent = info.desc;
+}
+
+function initCreatorScreen() {
+    undoStack = [];
+    drawMode = 'normal';
+    document.getElementById('tab-draw-normal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-black text-xs';
+    document.getElementById('tab-draw-appeal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-black text-xs';
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+    const existing = editingFighterId ? fighterRoster.find(f => f.id === editingFighterId) : null;
+    if (existing) {
+        document.getElementById('input-fighter-name').value = existing.name;
+        document.getElementById('slider-hp').value = existing.hp;
+        document.getElementById('slider-atk').value = existing.atk;
+        document.getElementById('slider-spd').value = existing.spd || 100;
+        document.getElementById('val-hp').textContent = existing.hp;
+        document.getElementById('val-atk').textContent = existing.atk;
+        document.getElementById('val-spd').textContent = existing.spd || 100;
+        setEditType(existing.type || 'punch');
+        normalImageData = existing.image || null;
+        appealImageData = existing.appealImage || null;
+        if (normalImageData) {
+            const img = new Image();
+            img.onload = () => drawCtx.drawImage(img, 0, 0, drawCanvas.width, drawCanvas.height);
+            img.src = normalImageData;
+        }
+    } else {
+        document.getElementById('input-fighter-name').value = 'マイヒーロー';
+        document.getElementById('slider-hp').value = 100;
+        document.getElementById('slider-atk').value = 100;
+        document.getElementById('slider-spd').value = 100;
+        document.getElementById('val-hp').textContent = 100;
+        document.getElementById('val-atk').textContent = 100;
+        document.getElementById('val-spd').textContent = 100;
+        setEditType('punch');
+        normalImageData = null;
+        appealImageData = null;
+    }
+    setDrawTool('pen');
+}
+
+function hexToRgba(hex) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255, 255];
+}
+
+function floodFill(startX, startY, fillHex) {
+    const w = drawCanvas.width;
+    const h = drawCanvas.height;
+    const imgData = drawCtx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const sx = Math.floor(startX);
+    const sy = Math.floor(startY);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+
+    const startIdx = (sy * w + sx) * 4;
+    const sr = data[startIdx], sg = data[startIdx + 1], sb = data[startIdx + 2], sa = data[startIdx + 3];
+    const [fr, fg, fb, fa] = hexToRgba(fillHex);
+    if (sr === fr && sg === fg && sb === fb && sa === fa) return;
+
+    const match = (idx) =>
+        Math.abs(data[idx] - sr) < 25 &&
+        Math.abs(data[idx + 1] - sg) < 25 &&
+        Math.abs(data[idx + 2] - sb) < 25 &&
+        Math.abs(data[idx + 3] - sa) < 25;
+
+    const stack = [[sx, sy]];
+    const visited = new Uint8Array(w * h);
+    while (stack.length > 0) {
+        const [x, y] = stack.pop();
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const p = y * w + x;
+        if (visited[p]) continue;
+        const idx = p * 4;
+        if (!match(idx)) continue;
+        visited[p] = 1;
+        data[idx] = fr;
+        data[idx + 1] = fg;
+        data[idx + 2] = fb;
+        data[idx + 3] = fa;
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    drawCtx.putImageData(imgData, 0, 0);
+}
+
+drawCanvas.addEventListener('mousedown', (e) => {
+    const pos = getCanvasPos(e);
+    pushUndo();
+    if (drawTool === 'bucket') {
+        floodFill(pos.x, pos.y, document.getElementById('draw-color').value);
+        return;
+    }
+    isDrawing = true;
+    drawCtx.beginPath();
+    drawCtx.moveTo(pos.x, pos.y);
+});
+drawCanvas.addEventListener('mousemove', (e) => {
+    if (!isDrawing) return;
+    const pos = getCanvasPos(e);
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    drawCtx.lineWidth = Number(document.getElementById('draw-size').value);
+    if (drawTool === 'eraser') {
+        drawCtx.globalCompositeOperation = 'destination-out';
+        drawCtx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+        drawCtx.globalCompositeOperation = 'source-over';
+        drawCtx.strokeStyle = document.getElementById('draw-color').value;
+    }
+    drawCtx.lineTo(pos.x, pos.y);
+    drawCtx.stroke();
+});
+window.addEventListener('mouseup', () => {
+    isDrawing = false;
+    drawCtx.globalCompositeOperation = 'source-over';
+});
+
+document.getElementById('tab-draw-normal').addEventListener('click', () => {
+    if (drawMode === 'appeal') {
+        appealImageData = drawCanvas.toDataURL('image/png');
+        drawMode = 'normal';
+        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        if (normalImageData) {
+            const img = new Image();
+            img.onload = () => drawCtx.drawImage(img, 0, 0, drawCanvas.width, drawCanvas.height);
+            img.src = normalImageData;
+        }
+        document.getElementById('tab-draw-normal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-black text-xs';
+        document.getElementById('tab-draw-appeal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-black text-xs';
+    }
+});
+
+document.getElementById('tab-draw-appeal').addEventListener('click', () => {
+    if (drawMode === 'normal') {
+        normalImageData = drawCanvas.toDataURL('image/png');
+        drawMode = 'appeal';
+        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        if (appealImageData) {
+            const img = new Image();
+            img.onload = () => drawCtx.drawImage(img, 0, 0, drawCanvas.width, drawCanvas.height);
+            img.src = appealImageData;
+        }
+        document.getElementById('tab-draw-appeal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-900 bg-slate-900 text-white font-black text-xs';
+        document.getElementById('tab-draw-normal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-black text-xs';
+    }
+});
+
+function isCanvasBlank(canvas) {
+    const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < px.length; i += 4) {
+        if (px[i] > 0) return false;
+    }
+    return true;
+}
+
+document.getElementById('btn-save-fighter').addEventListener('click', () => {
+    if (drawMode === 'normal') normalImageData = drawCanvas.toDataURL('image/png');
+    else appealImageData = drawCanvas.toDataURL('image/png');
+
+    if ((drawMode === 'normal' && isCanvasBlank(drawCanvas)) || !normalImageData) {
+        showToast('ファイターの姿を描いてね！');
+        return;
+    }
+
+    const name = document.getElementById('input-fighter-name').value.trim() || 'ななしファイター';
+    const hp = Number(document.getElementById('slider-hp').value);
+    const atk = Number(document.getElementById('slider-atk').value);
+    const spd = Number(document.getElementById('slider-spd').value);
+
+    const data = {
+        id: editingFighterId || genId(),
+        name,
+        type: currentEditType,
+        hp,
+        atk,
+        spd,
+        image: normalImageData || createDefaultFighterDataURL('#ef4444'),
+        appealImage: appealImageData || null
+    };
+
+    if (editingFighterId) {
+        const idx = fighterRoster.findIndex(f => f.id === editingFighterId);
+        if (idx >= 0) fighterRoster[idx] = data;
+        else fighterRoster.push(data);
+    } else {
+        fighterRoster.push(data);
+    }
+    selectedP1Id = data.id;
+    playerData = data;
+    saveRoster(fighterRoster);
+    showToast(`「${data.name}」を保存しました！`);
+    editingFighterId = null;
+
+    if (storyReturnToPrebattle) {
+        storyReturnToPrebattle = false;
+        openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey);
+        return;
+    }
+    if (storyReturnToStory) {
+        storyReturnToStory = false;
+        showScreen('screen-story');
+        advanceStory();
+        return;
+    }
+    // ストーリーモード以外でのファイター作成で二つ名解放チェック
+    if (!playerProfile.createdTypes.includes(currentEditType)) {
+        playerProfile.createdTypes.push(currentEditType);
+        saveProfile();
+    }
+    unlockTitle(`create_${currentEditType}`);
+    if (['punch', 'gunner', 'counter', 'toughness'].every(t => playerProfile.createdTypes.includes(t))) {
+        unlockTitle('create_all');
+    }
+    showScreen('screen-fighter-list');
+});
+
+// ステータス自動調整（合計300：HP・攻・速）
+['hp', 'atk', 'spd'].forEach(key => {
+    document.getElementById(`slider-${key}`).addEventListener('input', () => {
+        const sHp = document.getElementById('slider-hp');
+        const sAtk = document.getElementById('slider-atk');
+        const sSpd = document.getElementById('slider-spd');
+        const others = {
+            hp: [sAtk, sSpd],
+            atk: [sHp, sSpd],
+            spd: [sHp, sAtk]
+        }[key];
+        let diff = (Number(sHp.value) + Number(sAtk.value) + Number(sSpd.value)) - 300;
+        for (const o of others) {
+            if (diff === 0) break;
+            const ov = Number(o.value);
+            const next = Math.max(50, Math.min(150, ov - diff));
+            diff -= (ov - next);
+            o.value = next;
+        }
+        document.getElementById('val-hp').textContent = sHp.value;
+        document.getElementById('val-atk').textContent = sAtk.value;
+        document.getElementById('val-spd').textContent = sSpd.value;
+    });
+});
+
+document.getElementById('tool-pen').addEventListener('click', () => setDrawTool('pen'));
+document.getElementById('tool-eraser').addEventListener('click', () => setDrawTool('eraser'));
+document.getElementById('tool-bucket').addEventListener('click', () => setDrawTool('bucket'));
+document.getElementById('btn-undo').addEventListener('click', () => {
+    if (undoStack.length > 0) drawCtx.putImageData(undoStack.pop(), 0, 0);
+});
+document.getElementById('btn-clear-canvas').addEventListener('click', () => {
+    pushUndo();
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+});
+document.querySelectorAll('.color-swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.getElementById('draw-color').value = btn.dataset.color;
+        document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
+        btn.classList.add('ring-2', 'ring-amber-400');
+    });
+});
+document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => setEditType(btn.dataset.type));
+});
+
+const uploadWarningModal = document.getElementById('upload-warning-modal');
+document.getElementById('btn-open-upload-warning').addEventListener('click', () => {
+    uploadWarningModal.classList.remove('hidden');
+});
+document.getElementById('btn-upload-cancel').addEventListener('click', () => {
+    uploadWarningModal.classList.add('hidden');
+});
+document.getElementById('btn-upload-ok').addEventListener('click', () => {
+    uploadWarningModal.classList.add('hidden');
+    document.getElementById('input-image-upload').click();
+});
+document.getElementById('input-image-upload').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+            pushUndo();
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            const scale = Math.min(drawCanvas.width / img.width, drawCanvas.height / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            drawCtx.drawImage(img, (drawCanvas.width - dw) / 2, (drawCanvas.height - dh) / 2, dw, dh);
+            showToast('画像を読み込みました！');
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+});
+
+// ==================== バトルエンジン ====================
+const battleCanvas = document.getElementById('battle-canvas');
+const bCtx = battleCanvas.getContext('2d');
+let p1 = null, p2 = null, fighters = [], eliminatedOrder = [];
+let bullets = [], beams = [], particles = [], floatingTexts = [];
+let battleTime = 99, battleState = 'countdown', rafId = null, lastFrameTime = 0;
+let hitstop = 0, shake = 0;
+let p1MovedDuringBattle = false;
+let countdownTimers = [];
+const keys = {};
+
+window.addEventListener('keydown', (e) => {
+    // ストーリー会話進行（Space / Enter）
+    if (!document.getElementById('screen-story').classList.contains('hidden')) {
+        if ((e.code === 'Space' || e.code === 'Enter') && document.getElementById('story-choices').classList.contains('hidden')) {
+            e.preventDefault();
+            advanceStory();
+            return;
+        }
+    }
+
+    keys[e.code] = true;
+    if (battleState === 'fight' && p1 && p1.hp > 0) {
+        if (e.code === 'Space' && p1.jumpsLeft > 0) {
+            e.preventDefault();
+            p1.vy = -680;
+            p1.onGround = false;
+            p1.jumpsLeft--;
+            SoundFX.playJump();
+        }
+        if (e.code === 'KeyW' && p1.atkCooldown <= 0) {
+            const target = fighters.find(f => f !== p1 && f.hp > 0) || p2;
+            p1.doNormalAttack(target, p1.facing === 1 ? 'right' : 'left');
+        }
+        // 矢印キーで4方向攻撃
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code) && p1.atkCooldown <= 0) {
+            e.preventDefault();
+            const dirMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+            const dir = dirMap[e.code];
+            if (dir === 'left') p1.facing = -1;
+            if (dir === 'right') p1.facing = 1;
+            const target = fighters.find(f => f !== p1 && f.hp > 0) || p2;
+            p1.doNormalAttack(target, dir);
+        }
+        if (e.code === 'KeyE') {
+            p1.appealTimer = 0.8;
+            SoundFX.playAppeal();
+            unlockTitle('battle_appeal');
+        }
+        if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+            p1MovedDuringBattle = true;
+        }
+        if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && p1.dashCooldown <= 0) {
+            p1.dashTimer = 0.16;
+            p1.dashCooldown = 0.9;
+            p1.vx = p1.facing * (360 + (p1.spd - 50) * 5.2);
+        }
+    }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+function resizeBattleCanvas() {
+    battleCanvas.width = battleCanvas.clientWidth || 1280;
+    battleCanvas.height = battleCanvas.clientHeight || 720;
+}
+
+function spawnText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
+}
+
+class Fighter {
+    constructor(data, isPlayer, x) {
+        this.id = data.id;
+        this.isDefault = Boolean(data.isDefault);
+        this.tookDamage = false;
+        this.name = data.name;
+        this.type = data.type || 'punch';
+        this.maxHp = data.hp;
+        this.hp = data.hp;
+        this.atk = data.atk;
+        this.spd = data.spd || 100;
+        this.isPlayer = isPlayer;
+        this.x = x;
+        this.w = 88;
+        this.h = 88;
+        this.y = (battleCanvas.height - 96) - this.h;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = isPlayer ? 1 : -1;
+        this.onGround = true;
+        this.jumpsLeft = 2;
+        this.atkCooldown = 0;
+        this.specialCooldown = 0;
+        this.dashTimer = 0;
+        this.dashCooldown = 0;
+        this.attackAnim = 0;
+        this.attackDir = 'right';
+        this.hurtTimer = 0;
+        this.appealTimer = 0;
+        this.specialHolding = false;
+        this.chargeTime = 0;
+        this.punchBoostLevel = 0;
+        this.healAccum = 0;
+        this.aiTimer = 0;
+        this.koFallAngle = 0;
+        this.img = new Image();
+        this.img.onerror = () => {
+            this.img.onerror = null;
+            this.img.src = getFallbackFighterImage(data);
+        };
+        this.img.src = data.image;
+        this.appealImg = null;
+        if (data.appealImage) {
+            this.appealImg = new Image();
+            this.appealImg.onerror = () => {
+                this.appealImg = null;
+            };
+            this.appealImg.src = data.appealImage;
+        }
+    }
+
+    doNormalAttack(opponent, dir = null) {
+        const atkDir = dir || (this.facing === 1 ? 'right' : 'left');
+        this.attackDir = atkDir;
+        this.attackAnim = 0.18;
+        const baseDmg = Math.max(4, this.atk * 0.1);
+        let mult = 1;
+        if (this.type === 'punch' && this.punchBoostLevel > 0) {
+            // パンチため倍率：Lv1=1.5倍, Lv2=2倍, Lv3=3倍
+            mult = [1, 1.5, 2, 3][this.punchBoostLevel];
+            this.punchBoostLevel = 0;
+        }
+        if (this.type === 'gunner') {
+            this.atkCooldown = 0.48;
+            let vx = this.facing * 720, vy = 0;
+            if (atkDir === 'left') { vx = -720; vy = 0; }
+            else if (atkDir === 'right') { vx = 720; vy = 0; }
+            else if (atkDir === 'up') { vx = 0; vy = -720; }
+            else if (atkDir === 'down') { vx = 0; vy = 720; }
+            bullets.push({
+                owner: this,
+                x: this.x + this.w / 2 + (vx !== 0 ? Math.sign(vx) * 42 : 0),
+                y: this.y + this.h / 2 + (vy !== 0 ? Math.sign(vy) * 42 : -4),
+                vx,
+                vy,
+                dmg: baseDmg * mult,
+                life: 1.5
+            });
+            SoundFX.playShoot();
+        } else {
+            this.atkCooldown = this.type === 'punch' ? 0.25 : 0.38;
+            const range = this.type === 'punch' ? 95 : 115;
+            if (opponent && opponent.hp > 0) {
+                const dx = (opponent.x + opponent.w / 2) - (this.x + this.w / 2);
+                const dy = (opponent.y + opponent.h / 2) - (this.y + this.h / 2);
+                let inHitbox = false;
+                // 攻撃方向にのみ当たり判定を持たせる
+                if (atkDir === 'right') inHitbox = dx >= 0 && dx <= range && Math.abs(dy) <= 75;
+                else if (atkDir === 'left') inHitbox = dx <= 0 && -dx <= range && Math.abs(dy) <= 75;
+                else if (atkDir === 'up') inHitbox = dy <= 0 && -dy <= range && Math.abs(dx) <= 75;
+                else if (atkDir === 'down') inHitbox = dy >= 0 && dy <= range && Math.abs(dx) <= 75;
+
+                if (inHitbox) {
+                    const fromFront = Math.sign(this.x - opponent.x) === opponent.facing;
+                    opponent.takeDamage(baseDmg * mult, this, fromFront);
+                }
+            }
+        }
+    }
+
+    fireGunnerBeam(opponent) {
+        const len = this.chargeTime >= 3 ? 600 : this.chargeTime >= 2 ? 400 : 220;
+        const thick = this.chargeTime >= 3 ? 36 : this.chargeTime >= 2 ? 26 : 16;
+        beams.push({
+            x: this.x + this.w / 2 + this.facing * 36,
+            y: this.y + this.h / 2 - 4,
+            dir: this.facing,
+            len,
+            thick,
+            life: 0.28,
+            maxLife: 0.28
+        });
+        this.specialCooldown = 1.8; // ガンナー特殊行動のクールタイム
+        SoundFX.playBeam();
+        shake = 10;
+        if (opponent && opponent.hp > 0) {
+            const ox = opponent.x + opponent.w / 2;
+            const bx = this.x + this.w / 2;
+            const inDir = this.facing === 1 ? (ox >= bx && ox - bx <= len) : (ox <= bx && bx - ox <= len);
+            if (inDir && Math.abs(opponent.y - this.y) < 70) {
+                const dmg = this.atk * (this.chargeTime >= 3 ? 0.30 : this.chargeTime >= 2 ? 0.20 : 0.13);
+                opponent.takeDamage(dmg, this, Math.sign(this.x - opponent.x) === opponent.facing);
+            }
+        }
+    }
+
+    takeDamage(rawDamage, attacker, fromFront) {
+        if (this.hp <= 0) return;
+        if (this.type === 'counter' && this.specialHolding) {
+            if (fromFront) {
+                SoundFX.playCounter();
+                spawnText(this.x + this.w / 2, this.y - 14, 'COUNTER!', '#f59e0b');
+                if (attacker && attacker.hp > 0) attacker.takeDamage(rawDamage, this, false);
+                return;
+            }
+            rawDamage *= 1.2;
+        }
+        if (this.type === 'punch' && this.specialHolding && this.punchBoostLevel === 0) {
+            this.chargeTime = 0;
+        }
+        if (this.type === 'toughness' && this.specialHolding) {
+            this.specialHolding = false;
+            this.healAccum = 0;
+        }
+        const dmg = Math.max(2, Math.round(rawDamage));
+        this.hp = Math.max(0, this.hp - dmg);
+        this.tookDamage = true;
+        this.hurtTimer = 0.18;
+        hitstop = 0.04;
+        shake = 7;
+        SoundFX.playHit();
+        spawnText(this.x + this.w / 2, this.y - 10, `-${dmg}`, '#ef4444');
+        if (this.hp <= 0 && !eliminatedOrder.includes(this)) {
+            eliminatedOrder.push(this);
+        }
+    }
+
+    update(dt, opponent) {
+        const groundY = battleCanvas.height - 96;
+        this.atkCooldown = Math.max(0, this.atkCooldown - dt);
+        this.specialCooldown = Math.max(0, this.specialCooldown - dt);
+        this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+        this.dashTimer = Math.max(0, this.dashTimer - dt);
+        this.attackAnim = Math.max(0, this.attackAnim - dt);
+        this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+        this.appealTimer = Math.max(0, this.appealTimer - dt);
+
+        let moveDir = 0;
+        let wantSpecial = false;
+
+        if (battleState === 'fight' && this.hp > 0) {
+            if (this.isPlayer) {
+                if (keys['KeyA']) moveDir = -1;
+                if (keys['KeyD']) moveDir = 1;
+                wantSpecial = Boolean(keys['KeyS'] || keys['KeyK']);
+            } else {
+                this.aiTimer -= dt;
+                const target = opponent && opponent.hp > 0 ? opponent : null;
+                if (target) {
+                    const dx = (target.x + target.w / 2) - (this.x + this.w / 2);
+                    const dist = Math.abs(dx);
+                    const dirToTarget = dx >= 0 ? 1 : -1;
+                    this.facing = dirToTarget;
+
+                    if (this.type === 'gunner') {
+                        if (dist < 220) {
+                            moveDir = -dirToTarget;
+                        } else if (dist > 400) {
+                            moveDir = dirToTarget;
+                        } else if (Math.random() < 0.04) {
+                            moveDir = Math.random() < 0.5 ? dirToTarget : -dirToTarget;
+                        }
+                        if (dist >= 140 && dist <= 650 && this.atkCooldown <= 0 && Math.random() < 0.025) {
+                            this.doNormalAttack(target);
+                        }
+                        if (this.specialCooldown <= 0 && dist >= 240 && dist <= 620 && !this.specialHolding && Math.random() < 0.004) {
+                            this.specialHolding = true;
+                            this.chargeTime = 0;
+                        }
+                        if (this.specialHolding && (this.chargeTime >= 0.7 + Math.random() * 0.5 || dist < 130)) {
+                            wantSpecial = false;
+                        } else if (this.specialHolding) {
+                            wantSpecial = true;
+                        }
+                    } else if (this.type === 'toughness' && this.hp < this.maxHp * 0.5 && dist > 180 && Math.random() < 0.14) {
+                        wantSpecial = true;
+                    } else if (this.type === 'counter' && dist < 150 && target.attackAnim > 0 && Math.random() < 0.14) {
+                        wantSpecial = true;
+                    } else {
+                        if (this.hp < this.maxHp * 0.25 && dist < 130 && Math.random() < 0.2) {
+                            moveDir = -dirToTarget;
+                        } else if (dist > 78) {
+                            moveDir = dirToTarget;
+                        } else if (this.atkCooldown <= 0 && Math.random() < 0.04) {
+                            this.doNormalAttack(target);
+                        }
+                        if (this.type === 'punch' && dist > 220 && !this.specialHolding && Math.random() < 0.006) {
+                            wantSpecial = true;
+                        }
+                    }
+
+                    if (this.onGround && (target.y + 30 < this.y ? Math.random() < 0.025 : Math.random() < 0.009)) {
+                        this.vy = -660;
+                        this.onGround = false;
+                        this.jumpsLeft = 1;
+                    }
+                    if (this.dashCooldown <= 0 && (dist > 200 ? Math.random() < 0.008 : Math.random() < 0.004)) {
+                        this.dashTimer = 0.16;
+                        this.dashCooldown = 1.8;
+                        this.vx = (dist < 140 && this.type === 'gunner' ? -dirToTarget : dirToTarget) * (340 + (this.spd - 50) * 4.2);
+                    }
+                }
+            }
+
+            if (wantSpecial && (this.type !== 'gunner' || this.specialCooldown <= 0 || this.specialHolding)) {
+                if (!this.specialHolding) {
+                    this.specialHolding = true;
+                    this.chargeTime = this.type === 'punch' ? this.punchBoostLevel : 0;
+                    this.healAccum = 0;
+                }
+                this.chargeTime += dt;
+                if (this.type === 'punch') {
+                    const prev = this.punchBoostLevel;
+                    if (this.chargeTime >= 3.0) this.punchBoostLevel = 3;
+                    else if (this.chargeTime >= 2.0) this.punchBoostLevel = 2;
+                    else if (this.chargeTime >= 1.0) this.punchBoostLevel = 1;
+                    if (this.punchBoostLevel > prev) {
+                        SoundFX.playChargeTick(this.punchBoostLevel);
+                        spawnText(this.x + this.w / 2, this.y - 16, `ためLv.${this.punchBoostLevel}!`, '#f59e0b');
+                    }
+                } else if (this.type === 'toughness') {
+                    this.healAccum += dt;
+                    if (this.healAccum >= 1.0) {
+                        this.healAccum -= 1.0;
+                        const heal = Math.round(this.maxHp * 0.1);
+                        this.hp = Math.min(this.maxHp, this.hp + heal);
+                        SoundFX.playHeal();
+                        spawnText(this.x + this.w / 2, this.y - 10, `+${heal}`, '#10b981');
+                    }
+                }
+            } else if (this.specialHolding) {
+                if (this.type === 'gunner') this.fireGunnerBeam(opponent);
+                this.specialHolding = false;
+                this.chargeTime = 0;
+            }
+        }
+
+        if (moveDir !== 0 && !this.specialHolding) {
+            this.facing = moveDir;
+            const moveSpeed = 140 + (this.spd - 50) * 3.8;
+            if (this.dashTimer <= 0) this.vx = moveDir * moveSpeed;
+        } else if (this.dashTimer <= 0) {
+            this.vx *= 0.8;
+        }
+
+        this.vy += 1550 * dt;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        if (this.y >= groundY - this.h) {
+            this.y = groundY - this.h;
+            this.vy = 0;
+            this.onGround = true;
+            this.jumpsLeft = 2;
+        }
+        this.x = Math.max(16, Math.min(battleCanvas.width - this.w - 16, this.x));
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+
+        if (this.type === 'punch' && (this.punchBoostLevel > 0 || this.specialHolding)) {
+            const colors = ['#fde047', '#f59e0b', '#ef4444'];
+            const lv = Math.max(1, this.punchBoostLevel);
+            ctx.fillStyle = colors[lv - 1];
+            ctx.globalAlpha = 0.25 + Math.sin(performance.now() * 0.02) * 0.1;
+            ctx.beginPath();
+            ctx.arc(0, 0, 56 + lv * 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        if (this.type === 'counter' && this.specialHolding) {
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(this.facing * 26, 0, 48, this.facing === 1 ? -Math.PI / 2 : Math.PI / 2, this.facing === 1 ? Math.PI / 2 : -Math.PI / 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        if (this.type === 'gunner' && this.specialHolding) {
+            const r = Math.min(34, 8 + this.chargeTime * 10);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.7)';
+            ctx.beginPath();
+            ctx.arc(this.facing * 44, -8, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (this.hp <= 0) {
+            this.koFallAngle = Math.min(Math.PI / 2, this.koFallAngle + 0.08);
+            ctx.translate(0, 26 * (this.koFallAngle / (Math.PI / 2)));
+            ctx.rotate(-this.facing * this.koFallAngle);
+        }
+
+        ctx.save();
+        ctx.scale(this.facing, 1);
+        if (this.hurtTimer > 0) ctx.globalAlpha = 0.65;
+        const sprite = (this.appealTimer > 0 && this.appealImg) ? this.appealImg : this.img;
+        if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+            ctx.drawImage(sprite, -this.w / 2, -this.h / 2, this.w, this.h);
+        }
+        ctx.restore();
+
+        if (this.attackAnim > 0 && this.type !== 'gunner') {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            let ax = 0, ay = 0;
+            if (this.attackDir === 'right') ax = this.w / 2 + 12;
+            else if (this.attackDir === 'left') ax = -(this.w / 2 + 12);
+            else if (this.attackDir === 'up') ay = -(this.h / 2 + 12);
+            else if (this.attackDir === 'down') ay = this.h / 2 + 12;
+            ctx.beginPath();
+            ctx.arc(ax, ay, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+}
+
+function drawDreamcorePoolStage() {
+    const w = battleCanvas.width;
+    const h = battleCanvas.height;
+    const groundY = h - 96;
+
+    if (currentBattleBgImg) {
+        bCtx.drawImage(currentBattleBgImg, 0, 0, w, h);
+        bCtx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        bCtx.fillRect(0, groundY, w, h - groundY);
+        bCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        bCtx.fillRect(0, groundY - 3, w, 6);
+        return;
+    }
+
+    const skyGrad = bCtx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, '#c7f9ff');
+    skyGrad.addColorStop(0.55, '#e8fbfd');
+    skyGrad.addColorStop(1, '#fff1f5');
+    bCtx.fillStyle = skyGrad;
+    bCtx.fillRect(0, 0, w, groundY);
+
+    bCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    bCtx.strokeStyle = 'rgba(148, 210, 218, 0.65)';
+    bCtx.lineWidth = 3;
+    const archCount = 5;
+    const archW = w / archCount;
+    for (let i = 0; i < archCount; i++) {
+        const ax = i * archW + archW * 0.15;
+        const aw = archW * 0.7;
+        bCtx.fillRect(ax, groundY - 220, aw * 0.18, 220);
+        bCtx.fillRect(ax + aw * 0.82, groundY - 220, aw * 0.18, 220);
+        bCtx.beginPath();
+        bCtx.arc(ax + aw / 2, groundY - 220, aw / 2, Math.PI, 0);
+        bCtx.lineTo(ax + aw * 0.82, groundY - 220);
+        bCtx.arc(ax + aw / 2, groundY - 220, aw * 0.32, 0, Math.PI, true);
+        bCtx.closePath();
+        bCtx.fill();
+        bCtx.stroke();
+    }
+
+    bCtx.fillStyle = '#dff6f8';
+    bCtx.fillRect(0, groundY - 40, w, 40);
+    bCtx.strokeStyle = 'rgba(125, 200, 212, 0.45)';
+    bCtx.lineWidth = 1.5;
+    for (let tx = 0; tx < w; tx += 36) {
+        bCtx.beginPath();
+        bCtx.moveTo(tx, groundY - 40);
+        bCtx.lineTo(tx, groundY);
+        bCtx.stroke();
+    }
+
+    const waterGrad = bCtx.createLinearGradient(0, groundY, 0, h);
+    waterGrad.addColorStop(0, '#5eead4');
+    waterGrad.addColorStop(0.4, '#2dd4bf');
+    waterGrad.addColorStop(1, '#0d9488');
+    bCtx.fillStyle = waterGrad;
+    bCtx.fillRect(0, groundY, w, h - groundY);
+
+    const waveT = performance.now() * 0.002;
+    bCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    bCtx.lineWidth = 2;
+    for (let wy = groundY + 14; wy < h; wy += 18) {
+        bCtx.beginPath();
+        for (let wx = 0; wx <= w; wx += 40) {
+            const yy = wy + Math.sin(wx * 0.02 + waveT + wy) * 3;
+            if (wx === 0) bCtx.moveTo(wx, yy);
+            else bCtx.lineTo(wx, yy);
+        }
+        bCtx.stroke();
+    }
+
+    bCtx.fillStyle = '#ffffff';
+    bCtx.fillRect(0, groundY - 4, w, 10);
+    bCtx.fillStyle = '#5eead4';
+    bCtx.fillRect(0, groundY + 6, w, 3);
+}
+
+function updateHUD() {
+    if (!p1 || !p2) return;
+    document.getElementById('hud-p1-hp').style.width = `${Math.max(0, (p1.hp / p1.maxHp) * 100)}%`;
+    document.getElementById('hud-p2-hp').style.width = `${Math.max(0, (p2.hp / p2.maxHp) * 100)}%`;
+    document.getElementById('hud-p1-hp-text').textContent = `${Math.ceil(p1.hp)} / ${p1.maxHp}`;
+    document.getElementById('hud-p2-hp-text').textContent = `${Math.ceil(p2.hp)} / ${p2.maxHp}`;
+    document.getElementById('hud-timer').textContent = Math.max(0, Math.ceil(battleTime));
+
+    if (fighters.length >= 4) {
+        const p3 = fighters[2];
+        const p4 = fighters[3];
+        document.getElementById('hud-p3-hp').style.width = `${Math.max(0, (p3.hp / p3.maxHp) * 100)}%`;
+        document.getElementById('hud-p4-hp').style.width = `${Math.max(0, (p4.hp / p4.maxHp) * 100)}%`;
+        document.getElementById('hud-p3-hp-text').textContent = `${Math.ceil(p3.hp)} / ${p3.maxHp}`;
+        document.getElementById('hud-p4-hp-text').textContent = `${Math.ceil(p4.hp)} / ${p4.maxHp}`;
+    }
+}
+
+function endBattle(winner) {
+    if (battleState === 'ended') return;
+    battleState = 'ended';
+    BGM.stop();
+    SoundFX.playFanfare();
+
+    const titleEl = document.getElementById('result-title');
+    const subEl = document.getElementById('result-subtitle');
+    const rankBox = document.getElementById('result-rankings');
+    const rematchBtn = document.getElementById('btn-rematch');
+    const selectBtn = document.getElementById('btn-result-select');
+    const titleBtn = document.getElementById('btn-result-title');
+
+    // 二つ名解放判定（勝利時）
+    if (winner === p1) {
+        if (!p1MovedDuringBattle) unlockTitle('battle_no_move');
+        const defeatedIds = fighters.filter(f => f !== p1).map(f => f.id);
+        const storyTitleMap = {
+            default_daneyan: 'story_daneyan',
+            default_mikkii: 'story_mikkii',
+            unlock_mermaidea: 'story_mermaidea',
+            unlock_veneno: 'story_veneno',
+            unlock_macaron: 'story_macaron',
+            unlock_otane: 'story_otane',
+            default_kagi: 'story_kagi',
+            default_morgana: 'story_morgana'
+        };
+        if (isStoryBattle && p2 && storyTitleMap[p2.id]) {
+            unlockTitle(storyTitleMap[p2.id]);
+        }
+        const checkPair = (a, b, key) => {
+            if ((p1.id === a && defeatedIds.includes(b)) || (p1.id === b && defeatedIds.includes(a))) {
+                unlockTitle(key);
+            }
+        };
+        checkPair('unlock_veneno', 'default_morgana', 'pair_veneno_morgana');
+        checkPair('default_kagi', 'unlock_macaron', 'pair_kagi_macaron');
+        checkPair('default_daneyan', 'unlock_otane', 'pair_daneyan_otane');
+        checkPair('default_mikkii', 'unlock_mermaidea', 'pair_mikkii_mermaidea');
+    }
+
+    if (isStoryBattle && winner === p1) {
+        // ストーリーモード勝利時は「○○に勝利した！」と「次へ進む」のみ表示
+        titleEl.textContent = `${p2.name}に勝利した！`;
+        titleEl.className = 'font-arcade text-2xl sm:text-3xl text-amber-500 mb-6';
+        subEl.classList.add('hidden');
+        rankBox.classList.add('hidden');
+        rematchBtn.classList.add('hidden');
+        titleBtn.classList.add('hidden');
+        selectBtn.classList.remove('hidden');
+        selectBtn.textContent = '次へ進む';
+        selectBtn.className = 'btn-arcade font-arcade text-xl bg-amber-400 hover:bg-amber-300 text-slate-900 py-3 rounded-2xl border-4 border-slate-900';
+    } else if (isStoryBattle) {
+        // ストーリーモード敗北時は「もう一度挑む！」ボタンのみ表示
+        titleEl.textContent = '';
+        titleEl.className = 'hidden';
+        subEl.classList.add('hidden');
+        rankBox.classList.add('hidden');
+        selectBtn.classList.add('hidden');
+        titleBtn.classList.add('hidden');
+        rematchBtn.classList.remove('hidden');
+        rematchBtn.textContent = 'もう一度挑む！';
+    } else {
+        titleEl.className = 'font-arcade text-4xl text-red-600 mb-2';
+        subEl.classList.remove('hidden');
+        rematchBtn.classList.remove('hidden');
+        rematchBtn.textContent = '🔄 もういちど戦う';
+        selectBtn.classList.remove('hidden');
+        titleBtn.classList.remove('hidden');
+        selectBtn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold py-2.5 rounded-xl border-2 border-sky-400';
+
+        // 順位算出（最後まで生き残った順）
+        const alive = fighters.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp);
+        const ranked = [...alive, ...eliminatedOrder.slice().reverse()];
+        rankBox.innerHTML = '';
+        rankBox.classList.remove('hidden');
+        ranked.forEach((f, idx) => {
+            const row = document.createElement('div');
+            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}位`;
+            row.className = 'flex items-center justify-between bg-slate-100 border-2 border-slate-300 rounded-xl px-3 py-1.5 font-black text-sm';
+            row.innerHTML = `<span>${medal} ${f.name}</span><span class="text-xs text-slate-500">HP ${Math.ceil(f.hp)}</span>`;
+            rankBox.appendChild(row);
+        });
+
+        titleEl.textContent = winner === 'draw' ? 'TIME UP' : 'K.O.!';
+        subEl.textContent =
+            winner === 'draw' ? '引き分け！' : winner === p1 ? `🎉 ${p1.name} の勝利！` : `${winner.name} の勝利…`;
+        selectBtn.textContent = '⚔️ ファイター選択へ';
+    }
+
+    setTimeout(() => {
+        document.getElementById('battle-overlay').classList.remove('hidden');
+    }, 900);
+}
+
+function battleLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
+    lastFrameTime = now;
+
+    if (hitstop > 0) {
+        hitstop -= dt;
+    } else {
+        const activeList = fighters.length ? fighters : [p1, p2].filter(Boolean);
+        if (battleState === 'fight') {
+            battleTime -= dt;
+            if (battleTime <= 0) {
+                const top = activeList.slice().sort((a, b) => b.hp - a.hp)[0];
+                endBattle(top || p1 || p2);
+            } else {
+                const alive = activeList.filter(f => f.hp > 0);
+                if (alive.length <= 1) {
+                    endBattle(alive[0] || p2 || p1);
+                }
+            }
+        }
+
+        activeList.forEach(f => {
+            const others = activeList.filter(o => o !== f && o.hp > 0);
+            const target = others.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0] || (f === p1 ? p2 : p1);
+            f.update(dt, target);
+        });
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            b.x += (b.vx || 0) * dt;
+            b.y += (b.vy || 0) * dt;
+            b.life -= dt;
+            let hit = false;
+            for (const target of activeList) {
+                if (target === b.owner || target.hp <= 0) continue;
+                if (b.x > target.x && b.x < target.x + target.w && b.y > target.y && b.y < target.y + target.h) {
+                    const fromFront = Math.sign(b.owner.x - target.x) === target.facing;
+                    target.takeDamage(b.dmg, b.owner, fromFront);
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit) {
+                bullets.splice(i, 1);
+                continue;
+            }
+            if (b.life <= 0 || b.x < -50 || b.x > battleCanvas.width + 50 || b.y < -50 || b.y > battleCanvas.height + 50) {
+                bullets.splice(i, 1);
+            }
+        }
+
+        beams = beams.filter(bm => (bm.life -= dt) > 0);
+        particles.forEach(pt => {
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += 400 * dt;
+            pt.life -= dt;
+        });
+        particles = particles.filter(pt => pt.life > 0);
+        floatingTexts.forEach(ft => { ft.y -= 36 * dt; ft.life -= dt; });
+        floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+    }
+
+    bCtx.save();
+    if (shake > 0) {
+        bCtx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.85;
+    }
+    drawDreamcorePoolStage();
+    const drawList = fighters.length ? fighters : [p1, p2];
+    drawList.forEach(f => f.draw(bCtx));
+
+    bullets.forEach(b => {
+        bCtx.fillStyle = '#0ea5e9';
+        bCtx.strokeStyle = '#ffffff';
+        bCtx.lineWidth = 2;
+        bCtx.beginPath();
+        const isVert = Math.abs(b.vy || 0) > Math.abs(b.vx || 0);
+        bCtx.ellipse(b.x, b.y, isVert ? 6 : 12, isVert ? 12 : 6, 0, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.stroke();
+    });
+
+    beams.forEach(bm => {
+        bCtx.fillStyle = `rgba(56, 189, 248, ${bm.life / bm.maxLife})`;
+        const bx = bm.dir === 1 ? bm.x : bm.x - bm.len;
+        bCtx.fillRect(bx, bm.y - bm.thick / 2, bm.len, bm.thick);
+        bCtx.fillStyle = `rgba(255, 255, 255, ${bm.life / bm.maxLife})`;
+        bCtx.fillRect(bx, bm.y - bm.thick / 4, bm.len, bm.thick / 2);
+    });
+
+    particles.forEach(pt => {
+        bCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        bCtx.fillStyle = pt.color;
+        bCtx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    });
+    bCtx.globalAlpha = 1;
+
+    floatingTexts.forEach(ft => {
+        bCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        bCtx.font = '900 22px Inter';
+        bCtx.textAlign = 'center';
+        bCtx.strokeStyle = '#ffffff';
+        bCtx.lineWidth = 4;
+        bCtx.strokeText(ft.text, ft.x, ft.y);
+        bCtx.fillStyle = ft.color;
+        bCtx.fillText(ft.text, ft.x, ft.y);
+    });
+    bCtx.globalAlpha = 1;
+    bCtx.restore();
+
+    updateHUD();
+    rafId = requestAnimationFrame(battleLoop);
+}
+
+function startBattle() {
+    SoundFX.init();
+    BGM.play('battle');
+    resizeBattleCanvas();
+    stopBattleLoop();
+
+    currentBattleBgImg = null;
+    if (currentBattleBgKey) {
+        loadStageBgImage(currentBattleBgKey, (img) => { currentBattleBgImg = img; });
+    }
+
+    const span = Math.max(200, battleCanvas.width - 200);
+    fighters = [];
+    eliminatedOrder = [];
+
+    if (isStoryBattle) {
+        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+        const eData = fighterRoster.find(f => f.id === currentStoryEnemyId) || fighterRoster[1] || fighterRoster[0];
+        p1 = new Fighter(pData, true, 140);
+        p2 = new Fighter(eData, false, battleCanvas.width - 220);
+        fighters = [p1, p2];
+    } else {
+        const activeSlots = [];
+        for (let i = 0; i < battlePlayerCount; i++) {
+            if (isMultiMode && multiRemovedSlots[i]) continue;
+            activeSlots.push(i);
+        }
+        activeSlots.forEach((slotIdx, idx) => {
+            const slotVal = selectedSlotIds[slotIdx];
+            const fData = slotVal === 'RANDOM'
+                ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)]
+                : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
+            const fx = 80 + (span * idx) / Math.max(1, activeSlots.length - 1);
+            const f = new Fighter(fData, slotIdx === (isMultiMode ? mySlotIndex : 0), fx);
+            fighters.push(f);
+            if (slotIdx === (isMultiMode ? mySlotIndex : 0)) p1 = f;
+            else if (!p2) p2 = f;
+        });
+        if (!p1 && fighters.length > 0) p1 = fighters[0];
+        if (!p2 && fighters.length > 1) p2 = fighters[1];
+    }
+
+    bullets = [];
+    beams = [];
+    particles = [];
+    floatingTexts = [];
+    battleTime = 99;
+    battleState = 'countdown';
+    p1MovedDuringBattle = false;
+    if (!isStoryBattle && !isMultiMode) unlockTitle('battle_first_solo');
+    if (isMultiMode) unlockTitle('battle_first_multi');
+
+    const t1 = FIGHTER_TYPES[p1.type] || FIGHTER_TYPES.punch;
+    const t2 = FIGHTER_TYPES[p2.type] || FIGHTER_TYPES.punch;
+    document.getElementById('hud-p1-name').textContent = p1.name;
+    document.getElementById('hud-p2-name').textContent = p2.name;
+    document.getElementById('hud-p1-type').textContent = t1.label;
+    document.getElementById('hud-p1-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t1.badge}`;
+    document.getElementById('hud-p2-type').textContent = t2.label;
+    document.getElementById('hud-p2-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t2.badge}`;
+
+    const hudBottom = document.getElementById('hud-bottom-4p');
+    if (!isStoryBattle && battlePlayerCount === 4 && fighters.length >= 4) {
+        hudBottom.classList.remove('hidden');
+        const p3 = fighters[2];
+        const p4 = fighters[3];
+        document.getElementById('hud-p3-name').textContent = p3.name;
+        document.getElementById('hud-p4-name').textContent = p4.name;
+        const t3 = FIGHTER_TYPES[p3.type] || FIGHTER_TYPES.punch;
+        const t4 = FIGHTER_TYPES[p4.type] || FIGHTER_TYPES.punch;
+        document.getElementById('hud-p3-type').textContent = t3.label;
+        document.getElementById('hud-p3-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t3.badge}`;
+        document.getElementById('hud-p4-type').textContent = t4.label;
+        document.getElementById('hud-p4-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t4.badge}`;
+    } else {
+        hudBottom.classList.add('hidden');
+    }
+
+    document.getElementById('battle-overlay').classList.add('hidden');
+    const call = document.getElementById('battle-start-call');
+    const callText = document.getElementById('battle-start-text');
+    call.classList.remove('hidden');
+
+    const steps = ['3', '2', '1', 'GO!!'];
+    steps.forEach((label, idx) => {
+        const timer = setTimeout(() => {
+            callText.textContent = label;
+            if (label === 'GO!!') {
+                SoundFX.playChargeTick(3);
+                battleState = 'fight';
+                const hideTimer = setTimeout(() => call.classList.add('hidden'), 650);
+                countdownTimers.push(hideTimer);
+            } else {
+                SoundFX.playChargeTick(1);
+            }
+        }, idx * 800);
+        countdownTimers.push(timer);
+    });
+
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(battleLoop);
+}
+
+// ==================== ナビゲーション・モーダル ====================
+function guardStoryClear() {
+    if (!isStoryCleared()) {
+        showToast('ストーリー（チュートリアル）を\nクリアすると解放されるよ！');
+        return false;
+    }
+    return true;
+}
+
+document.getElementById('btn-to-story').addEventListener('click', () => startStoryMode());
+document.getElementById('btn-to-solo').addEventListener('click', () => {
+    if (!guardStoryClear()) return;
+    isMultiMode = false;
+    isStoryBattle = false;
+    currentBattleBgKey = null;
+    showScreen('screen-select');
+});
+document.getElementById('btn-to-multi').addEventListener('click', () => {
+    if (!guardStoryClear()) return;
+    showScreen('screen-multi-menu');
+});
+document.getElementById('btn-multi-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-create-room').addEventListener('click', () => {
+    isMultiMode = true;
+    isRoomHost = true;
+    mySlotIndex = 0;
+    multiReady = [false, false, false, false];
+    multiConnected = [true, false, false, false];
+    multiRemovedSlots = [false, false, false, false];
+    multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
+    battlePlayerCount = 4;
+    const code = generateRoomCode();
+    openMultiChannel(code);
+    showScreen('screen-select');
+    showToast(`部屋コード: ${code}（最大4人）`);
+});
+document.getElementById('btn-open-join-modal').addEventListener('click', () => {
+    document.getElementById('input-room-code').value = '';
+    document.getElementById('join-room-modal').classList.remove('hidden');
+});
+document.getElementById('btn-join-room-cancel').addEventListener('click', () => {
+    document.getElementById('join-room-modal').classList.add('hidden');
+});
+document.getElementById('btn-join-room-ok').addEventListener('click', () => {
+    const code = document.getElementById('input-room-code').value.trim();
+    if (!/^\d{5}$/.test(code)) {
+        showToast('5桁の数字を入力してね！');
+        return;
+    }
+    document.getElementById('join-room-modal').classList.add('hidden');
+    isMultiMode = true;
+    isRoomHost = false;
+    mySlotIndex = 1;
+    window._myJoinerId = genId();
+    multiReady = [false, false, false, false];
+    multiConnected = [true, true, false, false];
+    multiRemovedSlots = [false, false, false, false];
+    battlePlayerCount = 4;
+    openMultiChannel(code);
+    multiChannel.postMessage({
+        type: 'join',
+        joinerId: window._myJoinerId,
+        profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
+    });
+    showScreen('screen-select');
+    showToast(`部屋 ${code} に参加しました！`);
+});
+document.getElementById('btn-ready-toggle').addEventListener('click', () => {
+    if (!isMultiMode) return;
+    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
+    if (multiChannel) {
+        multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
+    }
+    renderSelectScreen();
+});
+
+document.getElementById('btn-to-creator').addEventListener('click', () => {
+    if (!guardStoryClear()) return;
+    storyReturnToPrebattle = false;
+    storyReturnToStory = false;
+    showScreen('screen-creator-menu');
+});
+document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-cmenu-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false;
+    storyReturnToStory = false;
+    editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
+document.getElementById('btn-list-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false;
+    storyReturnToStory = false;
+    editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-select-back').addEventListener('click', () => {
+    isMultiMode = false;
+    showScreen('screen-title');
+});
+
+document.getElementById('btn-story-back').addEventListener('click', () => {
+    isStoryMode = false;
+    showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-back').addEventListener('click', () => {
+    isStoryMode = false;
+    isStoryBattle = false;
+    showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
+    storyReturnToPrebattle = true;
+    storyReturnToStory = false;
+    const pData = fighterRoster.find(f => f.id === selectedP1Id);
+    editingFighterId = (pData && !pData.isDefault) ? pData.id : null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-prebattle-start').addEventListener('click', () => {
+    isStoryBattle = true;
+    showScreen('screen-battle');
+});
+document.getElementById('btn-credits-title').addEventListener('click', () => {
+    isStoryMode = false;
+    isStoryBattle = false;
+    showScreen('screen-title');
+});
+
+document.querySelectorAll('.slot-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (isMultiMode) return;
+        selectingSlot = Number(btn.dataset.slot);
+        updateSelectSlotButtons();
+        renderSelectScreen();
+    });
+});
+document.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        battlePlayerCount = Number(btn.dataset.count);
+        if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
+        document.querySelectorAll('.count-btn').forEach(b => {
+            if (Number(b.dataset.count) === battlePlayerCount) {
+                b.className = 'count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900';
+            } else {
+                b.className = 'count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400';
+            }
+        });
+        renderSelectScreen();
+    });
+});
+
+document.getElementById('btn-start-match').addEventListener('click', () => {
+    if (isMultiMode) {
+        if (!isRoomHost || !areAllMultiPlayersReady()) return;
+        if (multiChannel) {
+            multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
+        }
+    }
+    showScreen('screen-stage-select');
+});
+
+document.getElementById('btn-stage-back').addEventListener('click', () => {
+    showScreen('screen-select');
+});
+
+document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
+    if (isMultiMode && !isRoomHost) return;
+    const stageKeys = Object.keys(STAGE_BG_FILES);
+    const finalStageKey = selectedStageKey === 'RANDOM'
+        ? stageKeys[Math.floor(Math.random() * stageKeys.length)]
+        : selectedStageKey;
+    if (isMultiMode && multiChannel) {
+        multiChannel.postMessage({ type: 'start', selectedSlotIds, battlePlayerCount, stageKey: finalStageKey });
+    }
+    isStoryBattle = false;
+    currentBattleBgKey = finalStageKey;
+    showScreen('screen-battle');
+});
+
+document.getElementById('btn-creator-back').addEventListener('click', () => {
+    if (storyReturnToPrebattle) {
+        storyReturnToPrebattle = false;
+        openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey);
+        return;
+    }
+    if (storyReturnToStory) {
+        storyReturnToStory = false;
+        showScreen('screen-story');
+        return;
+    }
+    showScreen('screen-creator-menu');
+});
+
+document.getElementById('btn-rematch').addEventListener('click', () => startBattle());
+document.getElementById('btn-result-select').addEventListener('click', () => {
+    if (isStoryBattle && p1 && p1.hp > 0) {
+        isStoryBattle = false;
+        showScreen('screen-story');
+        advanceStory();
+        return;
+    }
+    isStoryBattle = false;
+    showScreen('screen-select');
+});
+document.getElementById('btn-result-title').addEventListener('click', () => {
+    isStoryMode = false;
+    isStoryBattle = false;
+    showScreen('screen-title');
+});
+
+// 削除確認モーダル
+document.getElementById('btn-delete-cancel').addEventListener('click', () => {
+    pendingDeleteId = null;
+    document.getElementById('delete-confirm-modal').classList.add('hidden');
+});
+document.getElementById('btn-delete-ok').addEventListener('click', () => {
+    if (pendingDeleteId) {
+        fighterRoster = fighterRoster.filter(item => item.id !== pendingDeleteId);
+        if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
+        if (selectedP2Id === pendingDeleteId) selectedP2Id = (fighterRoster[1] || fighterRoster[0]).id;
+        saveRoster(fighterRoster);
+        renderFighterList();
+        showToast('削除しました');
+    }
+    pendingDeleteId = null;
+    document.getElementById('delete-confirm-modal').classList.add('hidden');
+});
+
+// 設定モーダル
+const settingsModal = document.getElementById('settings-modal');
+const bgmSlider = document.getElementById('slider-bgm-volume');
+const bgmLabel = document.getElementById('bgm-volume-label');
+bgmSlider.value = Math.round(BGM.volume * 100);
+bgmLabel.textContent = `${bgmSlider.value}%`;
+
+document.getElementById('btn-open-settings').addEventListener('click', () => {
+    bgmSlider.value = Math.round(BGM.volume * 100);
+    bgmLabel.textContent = `${bgmSlider.value}%`;
+    settingsModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-settings').addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+});
+bgmSlider.addEventListener('input', () => {
+    const val = Number(bgmSlider.value);
+    bgmLabel.textContent = `${val}%`;
+    BGM.setVolume(val / 100);
+});
+
+// プロフィール編集モーダル
+const profileModal = document.getElementById('profile-modal');
+let pendingNicknameToCheck = null;
+let currentPickerTarget = null;
+let tempProfileUpper = playerProfile.upper;
+let tempProfileLower = playerProfile.lower;
+
+function renderTitlePicker(target) {
+    currentPickerTarget = target;
+    const panel = document.getElementById('title-picker-panel');
+    const heading = document.getElementById('title-picker-heading');
+    const grid = document.getElementById('title-picker-grid');
+    heading.textContent = target === 'upper' ? '上の句をすべて表示（クリックで選択）' : '下の句をすべて表示（クリックで選択）';
+    grid.innerHTML = '';
+
+    const list = target === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
+    const currentVal = target === 'upper' ? tempProfileUpper : tempProfileLower;
+    list.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = item === currentVal;
+        btn.className = isActive
+            ? 'px-2 py-1.5 rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900 font-black text-xs text-center truncate'
+            : 'px-2 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-amber-50 text-slate-900 font-bold text-xs text-center truncate';
+        btn.textContent = item;
+        btn.addEventListener('click', () => {
+            if (target === 'upper') {
+                tempProfileUpper = item;
+                document.getElementById('label-title-upper').textContent = item;
+            } else {
+                tempProfileLower = item;
+                document.getElementById('label-title-lower').textContent = item;
+            }
+            updateProfilePreview();
+            panel.classList.add('hidden');
+            currentPickerTarget = null;
+        });
+        grid.appendChild(btn);
+    });
+    panel.classList.remove('hidden');
+}
+
+function refreshProfileModalUI() {
+    document.getElementById('input-profile-nickname').value = playerProfile.nickname;
+    tempProfileUpper = playerProfile.upper;
+    tempProfileLower = playerProfile.lower;
+    document.getElementById('label-title-upper').textContent = tempProfileUpper;
+    document.getElementById('label-title-lower').textContent = tempProfileLower;
+    document.getElementById('title-picker-panel').classList.add('hidden');
+    currentPickerTarget = null;
+    document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
+    document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
+    updateProfilePreview();
+}
+function updateProfilePreview() {
+    const u = tempProfileUpper || playerProfile.upper;
+    const l = tempProfileLower || playerProfile.lower;
+    const n = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
+    document.getElementById('profile-preview-title').textContent = `${u} ${l}`;
+    document.getElementById('profile-preview-name').textContent = n;
+}
+document.getElementById('btn-open-profile').addEventListener('click', () => {
+    refreshProfileModalUI();
+    profileModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-profile').addEventListener('click', () => {
+    profileModal.classList.add('hidden');
+    if (pendingNicknameToCheck) {
+        const nick = pendingNicknameToCheck;
+        pendingNicknameToCheck = null;
+        checkNicknameTitle(nick);
+    }
+});
+document.getElementById('btn-pick-upper').addEventListener('click', () => {
+    if (currentPickerTarget === 'upper' && !document.getElementById('title-picker-panel').classList.contains('hidden')) {
+        document.getElementById('title-picker-panel').classList.add('hidden');
+        currentPickerTarget = null;
+    } else {
+        renderTitlePicker('upper');
+    }
+});
+document.getElementById('btn-pick-lower').addEventListener('click', () => {
+    if (currentPickerTarget === 'lower' && !document.getElementById('title-picker-panel').classList.contains('hidden')) {
+        document.getElementById('title-picker-panel').classList.add('hidden');
+        currentPickerTarget = null;
+    } else {
+        renderTitlePicker('lower');
+    }
+});
+document.getElementById('btn-close-title-picker').addEventListener('click', () => {
+    document.getElementById('title-picker-panel').classList.add('hidden');
+    currentPickerTarget = null;
+});
+document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreview);
+document.getElementById('btn-save-profile').addEventListener('click', () => {
+    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
+    playerProfile.nickname = nick;
+    playerProfile.upper = tempProfileUpper || '新入りの';
+    playerProfile.lower = tempProfileLower || 'ファイター';
+    saveProfile();
+    pendingNicknameToCheck = nick;
+    refreshProfileModalUI();
+    showToast('プロフィールを保存しました！');
+});
+
+updateTitlePreview();
+updateTitleLockUI();
+</script>
+</body>
+</html>
