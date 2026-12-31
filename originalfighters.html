@@ -313,8 +313,8 @@
         </div>
         <!-- 背景（ちらつき防止のため二重レイヤー化） -->
         <div id="story-bg" class="absolute inset-0 bg-gradient-to-b from-sky-200 via-white to-amber-100 bg-cover bg-center">
-            <div id="story-bg-a" class="absolute inset-0 bg-cover bg-center transition-opacity duration-300 opacity-100"></div>
-            <div id="story-bg-b" class="absolute inset-0 bg-cover bg-center transition-opacity duration-300 opacity-0"></div>
+            <div id="story-bg-a" class="absolute inset-0 bg-cover bg-center opacity-100"></div>
+            <div id="story-bg-b" class="absolute inset-0 bg-cover bg-center opacity-0"></div>
         </div>
         <!-- 立ち絵（左：自作キャラ固定 / 右：敵キャラ） -->
         <div class="absolute inset-0 flex items-end justify-between px-8 md:px-16 pb-36 pointer-events-none">
@@ -990,11 +990,11 @@ const FIGHTER_LORE = {
 
 // ==================== BGM マネージャー（ループ再生） ====================
 const BGM = {
-    menu: new Audio('あらゆるBGM.mp3'),
-    battle: new Audio('戦闘.mp3'),
-    story: new Audio('ストーリー.mp3'),
-    serious: new Audio('シリアス.mp3'),
-    credits: new Audio('シャイニングスター.mp3'),
+    menu: new Audio(encodeURI('あらゆるBGM.mp3')),
+    battle: new Audio(encodeURI('戦闘.mp3')),
+    story: new Audio(encodeURI('ストーリー.mp3')),
+    serious: new Audio(encodeURI('シリアス.mp3')),
+    credits: new Audio(encodeURI('シャイニングスター.mp3')),
     current: null,
     desired: 'menu',
     volume: 0.35,
@@ -1255,8 +1255,8 @@ const DEFAULT_FIGHTERS = [
         hp: 120,
         atk: 100,
         spd: 80,
-        image: 'おたね：通常.PNG',
-        appealImage: 'おたね：アピール.PNG'
+        image: 'おたね：通常.png',
+        appealImage: 'おたね：アピール.png'
     },
     {
         id: 'unlock_veneno',
@@ -1457,7 +1457,7 @@ function loadStageBgImage(key, onLoad) {
             idx++;
             tryNext();
         };
-        img.src = baseName + exts[idx];
+        img.src = encodeURI(baseName + exts[idx]);
     };
     tryNext();
 }
@@ -1474,13 +1474,10 @@ function applyStoryBackground(key) {
     currentStoryBgKey = key;
 
     const swapTo = (bgValue) => {
-        const nextLayer = activeStoryBgLayer === 'a' ? layerB : layerA;
-        const currLayer = activeStoryBgLayer === 'a' ? layerA : layerB;
-        if (nextLayer.style.backgroundImage === bgValue && currLayer.style.opacity === '0') return;
-        nextLayer.style.backgroundImage = bgValue;
-        nextLayer.style.opacity = '1';
-        currLayer.style.opacity = '0';
-        activeStoryBgLayer = activeStoryBgLayer === 'a' ? 'b' : 'a';
+        layerA.style.backgroundImage = bgValue;
+        layerA.style.opacity = '1';
+        layerB.style.opacity = '0';
+        activeStoryBgLayer = 'a';
     };
 
     if (stageBgCache[key]) {
@@ -3751,8 +3748,10 @@ document.getElementById('btn-rematch').addEventListener('click', () => startBatt
 document.getElementById('btn-result-select').addEventListener('click', () => {
     if (isStoryBattle && p1 && p1.hp > 0) {
         isStoryBattle = false;
-        showScreen('screen-story');
         advanceStory();
+        if (storyStep <= storyQueue.length && document.getElementById('screen-story-prebattle').classList.contains('hidden')) {
+            showScreen('screen-story');
+        }
         return;
     }
     isStoryBattle = false;
