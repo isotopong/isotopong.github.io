@@ -2189,7 +2189,7 @@ function areAllMultiPlayersReady() {
 
 function updateSelectSlotButtons() {
     document.getElementById('multi-room-badge').classList.toggle('hidden', !isMultiMode);
-    document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode && !isRoomHost);
+    document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode);
     document.getElementById('btn-ready-toggle').classList.toggle('hidden', !isMultiMode);
     if (isMultiMode) {
         document.getElementById('multi-room-code-text').textContent = multiRoomCode;
@@ -3757,8 +3757,12 @@ function openMultiChannel(code) {
             showToast(`${assigned + 1}P が参加しました！`);
         } else if (msg.type === 'joined' && !isRoomHost) {
             if (msg.joinerId === window._myJoinerId) {
+                const wasConfirmed = window._multiJoinedConfirmed;
                 mySlotIndex = msg.slot;
                 window._multiJoinedConfirmed = true;
+                if (!wasConfirmed) {
+                    showToast(`部屋 ${multiRoomCode} に ${msg.slot + 1}P として接続しました！`);
+                }
             }
             if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
             if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
@@ -3870,8 +3874,18 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     multiRemovedSlots = [false, false, false, false];
     battlePlayerCount = 4;
     openMultiChannel(code);
+    if (window._multiJoinRetryTimer) {
+        clearInterval(window._multiJoinRetryTimer);
+        window._multiJoinRetryTimer = null;
+    }
     const sendJoin = () => {
-        if (!isMultiMode || isRoomHost || window._multiJoinedConfirmed || !multiChannel) return;
+        if (!isMultiMode || isRoomHost || window._multiJoinedConfirmed || !multiChannel) {
+            if (window._multiJoinRetryTimer) {
+                clearInterval(window._multiJoinRetryTimer);
+                window._multiJoinRetryTimer = null;
+            }
+            return;
+        }
         multiChannel.postMessage({
             type: 'join',
             joinerId: window._myJoinerId,
@@ -3879,8 +3893,16 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
         });
     };
     sendJoin();
-    setTimeout(sendJoin, 300);
-    setTimeout(sendJoin, 800);
+    let joinAttempts = 0;
+    window._multiJoinRetryTimer = setInterval(() => {
+        joinAttempts++;
+        if (joinAttempts >= 10 || window._multiJoinedConfirmed || !isMultiMode || isRoomHost) {
+            clearInterval(window._multiJoinRetryTimer);
+            window._multiJoinRetryTimer = null;
+            return;
+        }
+        sendJoin();
+    }, 350);
     showScreen('screen-select');
     showToast(`部屋 ${code} に接続中…`);
 });
