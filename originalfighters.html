@@ -4068,27 +4068,40 @@ function renderAchievementsList() {
     entries.forEach(([key, info]) => {
         const unlocked = playerProfile.unlockedKeys.includes(key);
         if (unlocked) doneCount++;
+        const isSecret = Boolean(info.secret);
+        const isSecretLocked = isSecret && !unlocked;
+
         const card = document.createElement('div');
         card.className = unlocked
-            ? 'border-2 border-emerald-500 bg-emerald-50 rounded-2xl p-3 flex flex-col gap-1.5 shadow-sm'
-            : 'border-2 border-slate-300 bg-slate-100 rounded-2xl p-3 flex flex-col gap-1.5 opacity-80';
-        const isSecretLocked = Boolean(info.secret && !unlocked);
-        const conditionText = isSecretLocked
-            ? `💡 ヒント：${info.hint || '？？？'}`
-            : (info.desc || '');
-        const rewardHtml = isSecretLocked
-            ? '獲得二つ名：<span class="bg-slate-200 border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-500">？？？？</span>'
-            : `獲得二つ名：<span class="bg-white border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-800">${info.u}</span> ＋ <span class="bg-white border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-800">${info.l}</span>`;
+            ? 'border-2 border-emerald-500 bg-emerald-50 rounded-2xl p-3.5 flex flex-col gap-2 shadow-sm'
+            : isSecret
+                ? 'border-2 border-amber-300 bg-amber-50/60 rounded-2xl p-3.5 flex flex-col gap-2 shadow-sm'
+                : 'border-2 border-slate-300 bg-slate-100 rounded-2xl p-3.5 flex flex-col gap-2 opacity-90';
+
+        const secretIcon = isSecret ? '<span class="mr-1" title="シークレット実績">✨</span>' : '';
+        const titleText = isSecretLocked ? '？？？' : info.name;
+
+        const conditionLabel = isSecretLocked
+            ? '<span class="inline-block text-[10px] font-black bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded mr-1.5">ヒント</span>'
+            : '<span class="inline-block text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded mr-1.5">条件</span>';
+        const conditionBody = isSecretLocked ? (info.hint || '？？？') : (info.desc || '');
+
+        const rewardHtml = unlocked
+            ? `<span class="bg-white border border-emerald-300 px-2 py-0.5 rounded font-black text-slate-900">${info.u}</span> <span class="text-slate-400 font-black">＋</span> <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded font-black text-slate-900">${info.l}</span>`
+            : '<span class="bg-slate-200 border border-slate-300 px-2 py-0.5 rounded font-black text-slate-500">？？？？</span>';
+
         card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-                <div class="font-arcade text-sm ${unlocked ? 'text-emerald-800' : 'text-slate-600'} leading-tight">${isSecretLocked ? '？？？' : info.name}</div>
+            <div class="flex items-start justify-between gap-2 pb-1.5 border-b border-slate-200/80">
+                <div class="font-arcade text-sm sm:text-base ${unlocked ? 'text-emerald-800' : 'text-slate-700'} leading-tight">${secretIcon}${titleText}</div>
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
                     ${unlocked ? '✅ 達成' : '未達成'}
                 </span>
             </div>
-            <div class="text-xs font-bold ${unlocked ? 'text-slate-700' : 'text-slate-500'}">${conditionText}</div>
-            <div class="text-[11px] font-bold ${unlocked ? 'text-amber-700' : 'text-slate-500'} mt-auto pt-1 border-t border-slate-200/80">
-                ${rewardHtml}
+            <div class="text-xs font-bold ${unlocked ? 'text-slate-800' : 'text-slate-600'} leading-relaxed">
+                ${conditionLabel}${conditionBody}
+            </div>
+            <div class="text-[11px] font-bold ${unlocked ? 'text-amber-800' : 'text-slate-500'} mt-auto pt-1.5 border-t border-slate-200/80 flex items-center flex-wrap gap-1">
+                <span class="text-[10px] font-black mr-1">獲得二つ名：</span>${rewardHtml}
             </div>
         `;
         listEl.appendChild(card);
