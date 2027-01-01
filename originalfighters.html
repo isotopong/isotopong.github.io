@@ -3256,24 +3256,34 @@ function updateHUD() {
     document.getElementById('hud-p2-hp-text').textContent = `${Math.ceil(p2.hp)} / ${p2.maxHp}`;
     document.getElementById('hud-timer').textContent = Math.max(0, Math.ceil(battleTime));
 
-    if (fighters.length >= 4) {
-        const p3 = fighters[2], p4 = fighters[3];
+    const extraFighters = fighters.filter(f => f !== p1 && f !== p2);
+    if (extraFighters.length >= 1) {
+        const p3 = extraFighters[0];
         document.getElementById('hud-p3-hp').style.width = `${Math.max(0, (p3.hp / p3.maxHp) * 100)}%`;
-        document.getElementById('hud-p4-hp').style.width = `${Math.max(0, (p4.hp / p4.maxHp) * 100)}%`;
         document.getElementById('hud-p3-hp-text').textContent = `${Math.ceil(p3.hp)} / ${p3.maxHp}`;
+    }
+    if (extraFighters.length >= 2) {
+        const p4 = extraFighters[1];
+        document.getElementById('hud-p4-hp').style.width = `${Math.max(0, (p4.hp / p4.maxHp) * 100)}%`;
         document.getElementById('hud-p4-hp-text').textContent = `${Math.ceil(p4.hp)} / ${p4.maxHp}`;
     }
 }
 
-function endBattle(winner) {
+function endBattle(winner, remoteRankings = null) {
     if (battleState === 'ended') return;
     battleState = 'ended';
     BGM.stop();
     SoundFX.playFanfare();
 
+    const alive = fighters.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp);
+    const computedRanked = [...alive, ...eliminatedOrder.slice().reverse()];
+    const rankingData = Array.isArray(remoteRankings) && remoteRankings.length > 0
+        ? remoteRankings
+        : computedRanked.map(f => ({ name: f.name, hp: Math.ceil(f.hp), slotIndex: f.slotIndex }));
+
     if (isMultiMode && isRoomHost && multiChannel) {
         const winnerSlot = (winner && typeof winner.slotIndex === 'number') ? winner.slotIndex : -1;
-        multiChannel.postMessage({ type: 'end', winnerSlot });
+        multiChannel.postMessage({ type: 'end', winnerSlot, rankings: rankingData });
     }
 
     const titleEl = document.getElementById('result-title');
@@ -3345,11 +3355,9 @@ function endBattle(winner) {
         titleBtn.classList.remove('hidden');
         selectBtn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold py-2.5 rounded-xl border-2 border-sky-400';
 
-        const alive = fighters.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp);
-        const ranked = [...alive, ...eliminatedOrder.slice().reverse()];
         rankBox.innerHTML = '';
         rankBox.classList.remove('hidden');
-        ranked.forEach((f, idx) => {
+        rankingData.forEach((f, idx) => {
             const row = document.createElement('div');
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}位`;
             row.className = 'flex items-center justify-between bg-slate-100 border-2 border-slate-300 rounded-xl px-3 py-1.5 font-black text-sm';
@@ -3574,21 +3582,30 @@ function startBattle() {
     document.getElementById('hud-timer').textContent = '99';
 
     const bottomHud = document.getElementById('hud-bottom-4p');
-    if (fighters.length >= 4) {
+    const extraFighters = fighters.filter(f => f !== p1 && f !== p2);
+    if (extraFighters.length >= 1) {
         bottomHud.classList.remove('hidden');
-        const p3 = fighters[2], p4 = fighters[3];
+        const p3 = extraFighters[0];
         const t3 = FIGHTER_TYPES[p3.type] || FIGHTER_TYPES.punch;
-        const t4 = FIGHTER_TYPES[p4.type] || FIGHTER_TYPES.punch;
         document.getElementById('hud-p3-name').textContent = p3.name;
-        document.getElementById('hud-p4-name').textContent = p4.name;
         document.getElementById('hud-p3-type').textContent = t3.label;
         document.getElementById('hud-p3-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t3.badge}`;
-        document.getElementById('hud-p4-type').textContent = t4.label;
-        document.getElementById('hud-p4-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t4.badge}`;
         document.getElementById('hud-p3-hp').style.width = '100%';
-        document.getElementById('hud-p4-hp').style.width = '100%';
         document.getElementById('hud-p3-hp-text').textContent = `${p3.maxHp} / ${p3.maxHp}`;
-        document.getElementById('hud-p4-hp-text').textContent = `${p4.maxHp} / ${p4.maxHp}`;
+
+        const p4Box = document.getElementById('hud-p4-name').parentElement.parentElement;
+        if (extraFighters.length >= 2) {
+            const p4 = extraFighters[1];
+            const t4 = FIGHTER_TYPES[p4.type] || FIGHTER_TYPES.punch;
+            p4Box.style.visibility = 'visible';
+            document.getElementById('hud-p4-name').textContent = p4.name;
+            document.getElementById('hud-p4-type').textContent = t4.label;
+            document.getElementById('hud-p4-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t4.badge}`;
+            document.getElementById('hud-p4-hp').style.width = '100%';
+            document.getElementById('hud-p4-hp-text').textContent = `${p4.maxHp} / ${p4.maxHp}`;
+        } else {
+            p4Box.style.visibility = 'hidden';
+        }
     } else {
         bottomHud.classList.add('hidden');
     }
@@ -3769,7 +3786,7 @@ function handleMultiMessage(msg, senderConn = null) {
         beams = (msg.beams || []).map(bm => ({ ...bm }));
     } else if (msg.type === 'end' && !isRoomHost) {
         const w = msg.winnerSlot >= 0 ? fighters.find(f => f.slotIndex === msg.winnerSlot) : 'draw';
-        endBattle(w || p2 || p1);
+        endBattle(w || p2 || p1, msg.rankings);
     } else if (msg.type === 'start') {
         currentBattleBgKey = msg.bgKey;
         battlePlayerCount = msg.battlePlayerCount;
