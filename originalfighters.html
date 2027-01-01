@@ -83,7 +83,6 @@
             box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
             background-color: #eff6ff !important;
         }
-        /* エンドロール：下から上へ流れるアニメーション */
         @keyframes creditsScrollUp {
             0% { transform: translateY(100%); }
             100% { transform: translateY(-100%); }
@@ -98,7 +97,6 @@
         .credits-final-show {
             animation: creditsFinalFadeIn 1.2s ease forwards;
         }
-        /* プロローグ：明朝体＆1行ずつフェードイン */
         .font-mincho {
             font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
         }
@@ -211,7 +209,7 @@
             ← タイトルへもどる
         </button>
         <h2 class="font-arcade text-4xl md:text-5xl text-slate-900 mb-2">🌐 みんなでバトる</h2>
-        <p class="text-slate-600 font-bold mb-8 text-center">同じブラウザの別タブ同士で、5桁の部屋コードを使って対戦できます！</p>
+        <p class="text-slate-600 font-bold mb-8 text-center">5桁の部屋コードを使ってオンライン対戦できます！（最大4人）</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-3xl">
             <button id="btn-create-room" class="btn-arcade bg-gradient-to-b from-amber-300 to-orange-400 hover:from-amber-200 hover:to-orange-300 border-4 border-slate-900 rounded-3xl p-8 flex flex-col items-center gap-3 text-slate-900">
                 <span class="text-6xl">🏠</span>
@@ -270,7 +268,6 @@
 
     <div id="screen-encyclopedia-detail" class="hidden w-full h-full bg-white p-4 sm:p-5 overflow-hidden">
         <div class="w-full h-full grid grid-cols-12 gap-4">
-            <!-- 左列：なまえ・説明文・もどるボタン -->
             <div class="col-span-8 flex flex-col gap-3 min-h-0">
                 <div class="border-4 border-slate-900 rounded-2xl bg-slate-50 px-5 py-2.5 flex items-baseline justify-between gap-3 shrink-0 shadow-sm">
                     <div id="encyc-detail-name" class="font-arcade text-2xl sm:text-3xl text-slate-900 truncate">-</div>
@@ -285,7 +282,6 @@
                     </button>
                 </div>
             </div>
-            <!-- 右列：通常イラスト・アピールイラスト -->
             <div class="col-span-4 flex flex-col gap-3 min-h-0">
                 <div class="flex-1 border-4 border-slate-900 rounded-2xl bg-checker p-2 flex flex-col items-center justify-center relative overflow-hidden min-h-0 shadow-sm">
                     <span class="absolute top-2 left-2 bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-lg z-10">通常</span>
@@ -335,7 +331,7 @@
         </div>
     </div>
 
-    <!-- ==================== 1.75 ステージ選択画面（キャラ選択と同UI） ==================== -->
+    <!-- ==================== 1.75 ステージ選択画面 ==================== -->
     <div id="screen-stage-select" class="hidden w-full h-full flex flex-col bg-slate-100 overflow-hidden relative">
         <div class="flex items-center justify-between px-4 py-2 bg-white border-b-4 border-slate-900 gap-2">
             <button id="btn-stage-back" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3 py-1.5 rounded-xl border-2 border-slate-400 transition text-sm shrink-0">← キャラ選択へ</button>
@@ -363,7 +359,6 @@
 
     <!-- ==================== 1.8 ストーリーモード（ノベルUI） ==================== -->
     <div id="screen-story" class="hidden w-full h-full relative overflow-hidden bg-slate-900 flex flex-col justify-end">
-        <!-- プロローグ専用：真っ黒い画面に明朝体で1行ずつフェードイン -->
         <div id="story-prologue-overlay" class="hidden absolute inset-0 z-40 bg-black flex flex-col items-center justify-center px-8 text-center cursor-pointer select-none">
             <div class="space-y-6 font-mincho text-white text-2xl sm:text-3xl md:text-4xl tracking-widest leading-relaxed">
                 <p id="prologue-line-1" class="prologue-line" style="animation-delay: 0.4s;">202X年、世界はある一冊の古文書により、</p>
@@ -374,27 +369,21 @@
                 ▼ クリック / Space でつぎへ
             </div>
         </div>
-        <!-- 背景（ちらつき防止のため二重レイヤー化） -->
         <div id="story-bg" class="absolute inset-0 bg-gradient-to-b from-sky-200 via-white to-amber-100 bg-cover bg-center">
             <div id="story-bg-a" class="absolute inset-0 bg-cover bg-center opacity-100"></div>
             <div id="story-bg-b" class="absolute inset-0 bg-cover bg-center opacity-0"></div>
         </div>
-        <!-- 立ち絵（左：自作キャラ固定 / 右：敵キャラ） -->
         <div class="absolute inset-0 flex items-end justify-between px-8 md:px-16 pb-36 pointer-events-none">
             <img id="story-player-sprite" src="" alt="" class="max-h-[60%] max-w-[36%] object-contain drop-shadow-2xl transition-all duration-300" style="transform: scaleX(1);">
             <img id="story-enemy-sprite" src="" alt="" class="hidden max-h-[62%] max-w-[40%] object-contain drop-shadow-2xl transition-all duration-300" style="transform: scaleX(-1);">
         </div>
-        <!-- 右上ボタン -->
         <div class="absolute top-4 right-4 z-20 flex gap-2">
             <button type="button" id="btn-story-back" class="bg-white/90 hover:bg-white text-slate-900 font-bold px-3.5 py-1.5 rounded-xl border-2 border-slate-900 text-xs shadow">
                 ← タイトルへ
             </button>
         </div>
-        <!-- 章タイトル -->
         <div id="story-chapter-badge" class="hidden absolute top-4 left-4 z-20 bg-slate-900/85 text-amber-300 font-arcade text-sm md:text-base px-4 py-1.5 rounded-xl border-2 border-amber-300"></div>
-        <!-- 選択肢コンテナ -->
         <div id="story-choices" class="hidden absolute inset-x-0 bottom-44 z-30 flex flex-col items-center gap-2.5 px-4"></div>
-        <!-- メッセージウィンドウ -->
         <div id="story-textbox" class="relative z-20 m-3 sm:m-4 bg-white/95 border-4 border-slate-900 rounded-3xl p-4 sm:p-5 shadow-2xl cursor-pointer min-h-[136px] flex flex-col justify-between">
             <div>
                 <div id="story-speaker" class="inline-block font-arcade text-sm sm:text-base bg-slate-900 text-amber-400 px-3 py-0.5 rounded-lg mb-2">-</div>
@@ -417,7 +406,6 @@
         </div>
 
         <div class="flex-1 grid grid-cols-12 gap-3 min-h-0">
-            <!-- 左：あなた -->
             <div class="col-span-4 bg-white border-4 border-slate-900 rounded-3xl p-3 flex flex-col items-center justify-between gap-2 shadow">
                 <div class="font-arcade text-lg text-slate-900">あなた</div>
                 <div class="flex-1 w-full bg-checker rounded-2xl border-2 border-slate-300 flex items-center justify-center overflow-hidden min-h-0">
@@ -429,9 +417,7 @@
                 </button>
             </div>
 
-            <!-- 右側 -->
             <div class="col-span-8 flex flex-col gap-3 min-h-0">
-                <!-- 上段：ステータス＋敵キャラ画像 -->
                 <div class="flex-1 grid grid-cols-12 gap-3 min-h-0">
                     <div class="col-span-6 bg-white border-4 border-slate-900 rounded-3xl p-4 flex flex-col justify-center gap-3 shadow">
                         <div class="text-center">
@@ -467,7 +453,6 @@
                     </div>
                 </div>
 
-                <!-- 下段：キャラ説明＋バトル開始！ -->
                 <div class="h-32 grid grid-cols-12 gap-3">
                     <div class="col-span-8 bg-white border-4 border-slate-900 rounded-3xl p-3 flex flex-col justify-center shadow overflow-y-auto">
                         <div class="text-[11px] font-black text-slate-500 mb-1">キャラせつめい</div>
@@ -615,7 +600,6 @@
 
     <!-- ==================== 3. バトル画面 ==================== -->
     <div id="screen-battle" class="hidden w-full h-full relative bg-sky-100 overflow-hidden">
-        <!-- 上部 HUD（1P & CPU1） -->
         <div class="absolute top-0 left-0 right-0 z-20 p-3 flex items-start justify-between gap-4 pointer-events-none">
             <div class="flex-1 max-w-[42%]">
                 <div class="flex items-center justify-between mb-1">
@@ -646,7 +630,6 @@
 
         <canvas id="battle-canvas" class="w-full h-full block"></canvas>
 
-        <!-- 下部 HUD（4人バトル用：CPU2 & CPU3） -->
         <div id="hud-bottom-4p" class="hidden absolute bottom-10 left-0 right-0 z-20 px-3 flex items-end justify-between gap-4 pointer-events-none">
             <div class="flex-1 max-w-[42%]">
                 <div class="flex items-center justify-between mb-0.5">
@@ -783,7 +766,7 @@
         </div>
     </div>
 
-    <!-- 設定モーダル（BGM音量・実績削除） -->
+    <!-- 設定モーダル -->
     <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -826,7 +809,7 @@
         </div>
     </div>
 
-    <!-- 実績削除確認モーダル（2段階目・最終確認） -->
+    <!-- 実績削除確認モーダル（2段階目） -->
     <div id="reset-ach-modal-2" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
             <div class="text-4xl mb-2">🚨</div>
@@ -843,7 +826,7 @@
         </div>
     </div>
 
-    <!-- プロフィール編集モーダル（二つ名＆ニックネーム） -->
+    <!-- プロフィール編集モーダル -->
     <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-lg w-full shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -876,7 +859,6 @@
                         </button>
                     </div>
                 </div>
-                <!-- クリックでまとめて全表示する二つ名ピッカー -->
                 <div id="title-picker-panel" class="hidden bg-slate-50 border-2 border-slate-900 rounded-2xl p-2.5">
                     <div class="flex items-center justify-between mb-2">
                         <span id="title-picker-heading" class="text-xs font-black text-slate-700">上の句を選択</span>
@@ -1020,11 +1002,8 @@ function unlockTitle(key) {
     if (!playerProfile.unlockedUppers.includes(info.u)) playerProfile.unlockedUppers.push(info.u);
     if (!playerProfile.unlockedLowers.includes(info.l)) playerProfile.unlockedLowers.push(info.l);
     saveProfile();
-    if (isStoryMode) {
-        pendingStoryUnlocks.push(key);
-    } else {
-        pendingGeneralUnlocks.push(key);
-    }
+    if (isStoryMode) pendingStoryUnlocks.push(key);
+    else pendingGeneralUnlocks.push(key);
 }
 
 function showUnlockModalIfPending(queue) {
@@ -1064,6 +1043,42 @@ function checkNicknameTitle(nick) {
         showUnlockModalIfPending(pendingGeneralUnlocks);
     }
 }
+
+// ==================== キャラクター図鑑データ ====================
+const ENCYCLOPEDIA_DATA = {
+    unlock_macaron: {
+        period: '制作時期：小学4年生',
+        desc: '人生で初めて明確に「オリキャラ」として制作したキャラクター。当時ハマっていたゲームから影響を受けまくり、「魔法少女」「オウム」「怪力美少女」などといった、当時のオングが好きだった要素を盛り込んでいる。年齢設定は当時のオングと同い年で、オングが誕生日を迎えるごとにまかろんも成長する設定だった。しかし、中学生に進級するあたりから別のジャンルにハマったため、まかろんが描かれることは減り、年齢もおそらく12歳で止まっている。\nまかろんの得意技は物理攻撃で、見た目からは想像できないほどの筋肉を蓄えている。今ではそのような設定のキャラクターは少なくないが、当時にしてはあまり一般的ではなかった設定であるため、ある意味オングは時代の先駆けだったのかもしれない。\nあるゲームの中でオウムのキャラクターに出会い、オウムにドハマりしたことがきっかけで、相棒のマスコット的存在としてオウムを携えさせている。オウムの名前であるフジ2ごうも、そのゲームの中でオウムにつけた名前をそのまま使っている。'
+    },
+    unlock_mermaidea: {
+        period: '制作時期：小学5年生～6年生',
+        desc: 'いつ作ったかも覚えていないが、昔の自由帳をあさっていたら見つけたキャラクター。当時のイラストにしてはやたら気合が入っており、鉛筆で下書き、ペンで線画、色鉛筆で色塗りと、一枚絵として仕上げられていた。横にローマ字でメイディアと書かれていたため、おそらく名前はマーメイディアにしていたのだろうと推測。名前以外に設定などは見つけられなかったため、魚に恋した人間が魔法で人魚になったという設定は後付け。\n制作時期から推測するに、おそらくオングとその家族しか知っている人がいない、ある古のアーケードゲームに登場する人魚のキャラクターに感銘を受けて作られたのであろう。耳が尖っているのも、その元となったキャラクターと共通している。\nSDイラストにする都合上省略しているが、実は腕の部分に鱗がある。今は人外に振り切ったキャラクターデザインを好むオングだが、この頃は人間と人外のちょうどいいバランスを保とうとしていたように感じる。また、アピールで人間時代の姿を拝むことができる。'
+    },
+    default_daneyan: {
+        period: '制作時期：小学6年生',
+        desc: '現役で活躍しているオリジナルキャラクター代表。小学6年生の時に始めたゲームで、自分のアバターとしてなんとなく作ったキャラクターであるにも関わらず、息が長い。意思を持った鏡餅という設定は、おそらくそのゲームを始めた時期が正月だったからだろう。実は最初に作ったときにはカエルのふりをするアルバイトをしている設定はなく、朱色のパーカーにジーンズをはいている姿だった。しかし、どこかのタイミングで何気なくカエルの格好をさせたのがあまりに似合っていたため、今ではカエルの姿が主となっている。年齢は42歳、身長は50㎝。\nだねやんという名前は、実は派生して生まれた名前で、元の名前はたねかつ。たねかつがあだ名でたねおになり、また派生してたねやんと呼ばれるようになり、それをオングの姉が誤字ってだねやんと書いたため、今はだねやんという名前が定着している。\nカエルのふりをするアルバイトは梅雨の時期限定で、他にも冬にはアザラシのふりをするアルバイトをしているが、本職はYouTuber。ちゃんと登録者が多く国民的人気を誇っている。まかろんとだねやんは面識があり、まかろんも一時期朱色のパーカーを着ている時期があった。'
+    },
+    unlock_otane: {
+        period: '制作時期：小学6年生',
+        desc: 'だねやんの友人キャラクターとして制作したキャラクター。だねやんがかなりハジけた設定をしているため、常識人が必要に思い制作した。だねやんとの違いは、青色のパーカーを着ている点と、目と口の距離である。おたねもだねやん同様餅の妖精であるが、おたねが鏡餅かどうかは書かれていなかった。だねやんがよくやらかすせいで、おたねは常に胃痛に悩まされている。年齢は不明だが、身長はだねやんと同じぐらい。\nありとあらゆるコンビニバイトを掛け持ちしており、どこかで聞いたことあるような名前のコンビニエンスストアが並んでいる。おたねがモチーフのステージの名前は「おたねマート」となっているが、当時の設定を記録しているメモにはそんな店舗は存在しない。権利問題に配慮した結果である。\n実はだねやん、おたねの他にも、餅の妖精のキャラクターがいる。名前はたねこ、なるお、たのお。それぞれ少しだけ顔に特徴がある。その中から、最も描くことが多いだねやんとおたねを今回は実装したが、今後追加する可能性は十分にある。'
+    },
+    default_mikkii: {
+        period: '制作時期：チュー学3年生',
+        desc: '人間のオリジナルキャラクターばかり作っていた中学時代に作った数少ない人外キャラクター。名前の読み方はご想像にお任せ。オングがこの世で1番苦手な動物であるネズミをモチーフに作ったキャラクターであるため、ネズミではなくチンチラという細かい設定がある。ネズミに悪魔のツノとしっぽが生えており、まさに小悪魔と呼ぶにふさわしい見た目。性格も小悪魔系で、不意にシンプルに人間を見下すような発言をするが、特に力があるとかではない。オングの姉からも「シンプルに性格悪くない？」と評されている。ちなみにオス。\nアピールをすると天使の姿になるが、密忌逝はなついた相手にはとことん甘え、媚びるという嫌な性格をしている。おそらく天使の姿は、甘えているときのものだろう。\n下水道出身のチンチラだが潔癖症持ちで、汚れることが大嫌い。また、ドブネズミなどと呼ばれることは彼にとって最大の屈辱であり、ドブネズミなどと呼んでしまった際には激怒し追いかけまわしてくる…が、別に脅威ではない。'
+    },
+    unlock_veneno: {
+        period: '制作時期：高校1年生',
+        desc: '明確なモチーフがあり、ある種擬人化に近いキャラクター。あるゲームの影響で毒性鉱物の胆礬に興味を持ったことがきっかけで、胆礬がモチーフの悪役として設定を考えた。このあたりの時期から、悪役は根っから救いがない純粋悪のほうが良い！という思想になり、天才で完璧なのにどこかズレている設定になった。しかし、ただの完璧サイコパスではつまらないため、喋り方やら話す内容がなんかキモいという属性が加わっている。年齢は27歳、身長は180㎝。\nベネノがモチーフのステージの名前は「糖欠ラボ」で、アピールでも糖分を要求してくるように、度を越した甘党。オングが甘いものがそこまで好きではないため、オングが苦手なものがベネノの好物であるといえる。\nフローラという名前の弟がいるが、ベネノとの関係性があまりに複雑で歪なため、今回は実装していない。キャラクターデザインは気に入っているため、いずれは実装したい。この前設定をまとめてあるメモアプリを見たら、よくこんな文章書けたなってレベルだったため、どこまで公開するかは考えものだ。'
+    },
+    default_morgana: {
+        period: '制作時期：高校3年生',
+        desc: 'でっけぇ女っていいよな…という思いで作ったキャラクター。モチーフは不思議の国のアリスにも登場するグリフォンで、オングが一番好きな童話のキャラクターである。年齢は500歳以上で、身長は3メートル近くあるが、SDイラストなのであまり大きくは見えない。グリフォンを食べた少女が魔女に変化してしまい、絶大な魔力を得る代わりに身体が影に溶けだすようになってしまったという、闇属性のオングを集結させた設定の盛り合わせとなっている。\nストーリーでは味方のフリをしたラスボスといった立ち位置になっている。よくある展開など冷静な返答をすると焦るなど、人間でないはずなのに、どこか人間のような振る舞いをする点には、お茶目さと不気味さの両方が現れている。\nある魔法使いを探しており、名前はムゥという。モルガナが育てた魔法使いだが、魔女狩りに殺害された。モルガナは受け入れられていないのか理由はわからないが、どこかにいると信じて探し、彷徨い続けている。ムゥの実装については未定。'
+    },
+    default_kagi: {
+        period: '制作時期：大学1年生',
+        desc: 'このゲームのために制作したキャラクター。今のオングが好きな要素をすべて詰め込んだ。最初は異形頭キャラにするつもりだったが、SDイラストにする際の見栄えを考え、首なし警察官になった。小学生からキャラクターデザインにハマり、大学生になった今でも飽きていないのは素晴らしいことであると思う。高校生のタイミングであからさまに系統が変わったのは目に見えているが、やはり私は人外が大好きであるということに気が付いた。\nストーリーでも漢字の熟語しか喋らないように、人外というより怪異に寄せて設定を作りこんだ。そんな一見怖くてやばそうな怪異が子供好きで優しかったら好きになるしかない(当社比)ため、見た目と性格のギャップにもこだわっている。\n名前の鈎は「まがり」と読み、由来は道を曲がる「曲がり」から。正直まだ設定はそこまで作りこめていないため、いつか追記しておきます。'
+    }
+};
 
 // ==================== 背景画像マップ＆キャッシュ ====================
 const STAGE_BG_FILES = {
@@ -1117,7 +1132,7 @@ const FIGHTER_LORE = {
     unlock_macaron: '怪力な魔法少女。得意技は物理攻撃。\n仲良しのオウムを肩に乗せているが、体重が10㎏近くするらしい。'
 };
 
-// ==================== BGM マネージャー（ループ再生） ====================
+// ==================== BGM マネージャー ====================
 const BGM = {
     menu: new Audio(encodeURI('あらゆるBGM.mp3')),
     battle: new Audio(encodeURI('戦闘.mp3')),
@@ -1160,19 +1175,10 @@ const BGM = {
     play(mode) {
         this.desired = mode;
         this.isStopped = false;
-        const tracks = {
-            menu: this.menu,
-            battle: this.battle,
-            story: this.story,
-            serious: this.serious,
-            credits: this.credits
-        };
+        const tracks = { menu: this.menu, battle: this.battle, story: this.story, serious: this.serious, credits: this.credits };
         const target = tracks[mode] || this.menu;
         Object.values(tracks).forEach(t => {
-            if (t !== target) {
-                t.pause();
-                t.currentTime = 0;
-            }
+            if (t !== target) { t.pause(); t.currentTime = 0; }
         });
         if (this.current !== target || target.paused) {
             this.current = target;
@@ -1182,21 +1188,12 @@ const BGM = {
     },
     stop() {
         this.isStopped = true;
-        [this.menu, this.battle, this.story, this.serious, this.credits].forEach(t => {
-            t.pause();
-            t.currentTime = 0;
-        });
+        [this.menu, this.battle, this.story, this.serious, this.credits].forEach(t => { t.pause(); t.currentTime = 0; });
         this.current = null;
     },
     unlock() {
         if (this.isStopped) return;
-        const tracks = {
-            menu: this.menu,
-            battle: this.battle,
-            story: this.story,
-            serious: this.serious,
-            credits: this.credits
-        };
+        const tracks = { menu: this.menu, battle: this.battle, story: this.story, serious: this.serious, credits: this.credits };
         const target = tracks[this.desired] || this.menu;
         if (target.paused) {
             this.current = target;
@@ -1206,7 +1203,6 @@ const BGM = {
     }
 };
 BGM.init();
-
 window.addEventListener('pointerdown', () => BGM.unlock(), { passive: true });
 window.addEventListener('keydown', () => BGM.unlock(), { passive: true });
 
@@ -1237,10 +1233,7 @@ const SoundFX = {
             osc.stop(this.ctx.currentTime + duration);
         } catch (e) {}
     },
-    playClick() {
-        this.init();
-        this.playTone(900, 'triangle', 0.045, 0.09);
-    },
+    playClick() { this.init(); this.playTone(900, 'triangle', 0.045, 0.09); },
     playJump() { this.playTone(340, 'triangle', 0.12, 0.1); },
     playHit() { this.playTone(130, 'sawtooth', 0.14, 0.18); },
     playShoot() { this.playTone(580, 'square', 0.08, 0.08); },
@@ -1251,22 +1244,16 @@ const SoundFX = {
     playAppeal() { this.playTone(620, 'triangle', 0.15, 0.12); },
     playFanfare() {
         this.init();
-        const notes = [
+        [
             { f: 523.25, d: 0.12, t: 0 },
             { f: 659.25, d: 0.12, t: 0.12 },
             { f: 783.99, d: 0.12, t: 0.24 },
             { f: 1046.5, d: 0.45, t: 0.36 }
-        ];
-        notes.forEach(n => {
-            setTimeout(() => this.playTone(n.f, 'triangle', n.d, 0.18), n.t * 1000);
-        });
+        ].forEach(n => setTimeout(() => this.playTone(n.f, 'triangle', n.d, 0.18), n.t * 1000));
     }
 };
-
 document.addEventListener('click', (e) => {
-    if (e.target.closest('button')) {
-        SoundFX.playClick();
-    }
+    if (e.target.closest('button')) SoundFX.playClick();
 });
 
 // ==================== データ管理 ====================
@@ -1319,96 +1306,15 @@ function getFallbackFighterImage(fighter) {
     return createDefaultFighterDataURL(colorMap[fighter.id] || '#ef4444');
 }
 
-// 初期キャラクター全員（8人とも無条件解放）
 const DEFAULT_FIGHTERS = [
-    {
-        id: 'default_daneyan',
-        isDefault: true,
-        name: 'だねやん',
-        type: 'punch',
-        hp: 80,
-        atk: 120,
-        spd: 100,
-        image: 'だねやん：通常.PNG',
-        appealImage: 'だねやん：アピール.PNG'
-    },
-    {
-        id: 'default_mikkii',
-        isDefault: true,
-        name: '密忌逝',
-        type: 'toughness',
-        hp: 80,
-        atk: 70,
-        spd: 150,
-        image: '密忌逝：通常.PNG',
-        appealImage: '密忌逝：アピール.PNG'
-    },
-    {
-        id: 'default_morgana',
-        isDefault: true,
-        name: 'モルガナ',
-        type: 'counter',
-        hp: 100,
-        atk: 150,
-        spd: 50,
-        image: 'モルガナ：通常.PNG',
-        appealImage: 'モルガナ：アピール.PNG'
-    },
-    {
-        id: 'default_kagi',
-        isDefault: true,
-        name: '鈎',
-        type: 'gunner',
-        hp: 80,
-        atk: 120,
-        spd: 100,
-        image: '鈎：通常.PNG',
-        appealImage: '鈎：アピール.PNG'
-    },
-    {
-        id: 'unlock_macaron',
-        isDefault: true,
-        name: 'まかろん',
-        type: 'punch',
-        hp: 70,
-        atk: 150,
-        spd: 80,
-        image: 'まかろん：通常.PNG',
-        appealImage: 'まかろん：アピール.PNG'
-    },
-    {
-        id: 'unlock_otane',
-        isDefault: true,
-        name: 'おたね',
-        type: 'toughness',
-        hp: 120,
-        atk: 100,
-        spd: 80,
-        image: 'おたね：通常.png',
-        appealImage: 'おたね：アピール.png'
-    },
-    {
-        id: 'unlock_veneno',
-        isDefault: true,
-        name: 'ベネノ',
-        type: 'counter',
-        hp: 75,
-        atk: 125,
-        spd: 100,
-        image: 'ベネノ：通常.PNG',
-        appealImage: 'ベネノ：アピール.PNG'
-    },
-    {
-        id: 'unlock_mermaidea',
-        isDefault: true,
-        name: 'マーメイディア',
-        type: 'gunner',
-        hp: 125,
-        atk: 50,
-        spd: 125,
-        image: 'マーメイディア：通常.PNG',
-        appealImage: 'マーメイディア：アピール.PNG'
-    }
+    { id: 'default_daneyan', isDefault: true, name: 'だねやん', type: 'punch', hp: 80, atk: 120, spd: 100, image: 'だねやん：通常.PNG', appealImage: 'だねやん：アピール.PNG' },
+    { id: 'default_mikkii', isDefault: true, name: '密忌逝', type: 'toughness', hp: 80, atk: 70, spd: 150, image: '密忌逝：通常.PNG', appealImage: '密忌逝：アピール.PNG' },
+    { id: 'default_morgana', isDefault: true, name: 'モルガナ', type: 'counter', hp: 100, atk: 150, spd: 50, image: 'モルガナ：通常.PNG', appealImage: 'モルガナ：アピール.PNG' },
+    { id: 'default_kagi', isDefault: true, name: '鈎', type: 'gunner', hp: 80, atk: 120, spd: 100, image: '鈎：通常.PNG', appealImage: '鈎：アピール.PNG' },
+    { id: 'unlock_macaron', isDefault: true, name: 'まかろん', type: 'punch', hp: 70, atk: 150, spd: 80, image: 'まかろん：通常.PNG', appealImage: 'まかろん：アピール.PNG' },
+    { id: 'unlock_otane', isDefault: true, name: 'おたね', type: 'toughness', hp: 120, atk: 100, spd: 80, image: 'おたね：通常.png', appealImage: 'おたね：アピール.png' },
+    { id: 'unlock_veneno', isDefault: true, name: 'ベネノ', type: 'counter', hp: 75, atk: 125, spd: 100, image: 'ベネノ：通常.PNG', appealImage: 'ベネノ：アピール.PNG' },
+    { id: 'unlock_mermaidea', isDefault: true, name: 'マーメイディア', type: 'gunner', hp: 125, atk: 50, spd: 125, image: 'マーメイディア：通常.PNG', appealImage: 'マーメイディア：アピール.PNG' }
 ];
 
 function loadRoster() {
@@ -1417,9 +1323,7 @@ function loadRoster() {
         const raw = localStorage.getItem(ROSTER_STORAGE_KEY);
         if (raw) {
             const list = JSON.parse(raw);
-            if (Array.isArray(list)) {
-                customList = list.filter(item => !item.isDefault);
-            }
+            if (Array.isArray(list)) customList = list.filter(item => !item.isDefault);
         }
     } catch (e) {}
     return [...DEFAULT_FIGHTERS, ...customList];
@@ -1447,7 +1351,31 @@ let selectingSlot = 0;
 let editingFighterId = null;
 let pendingDeleteId = null;
 
-// つくったファイター一覧の描画（ストーリーで作ったファイターも含め編集・削除可能）
+// マルチプレイ状態
+let isMultiMode = false;
+let isRoomHost = false;
+let multiRoomCode = '';
+let multiChannel = null;
+let mySlotIndex = 0;
+let multiReady = [false, false, false, false];
+let multiConnected = [true, false, false, false];
+let multiRemovedSlots = [false, false, false, false];
+let multiProfiles = [null, null, null, null];
+let multiRematchReady = [false, false, false, false];
+let resolvedSlotIds = null;
+let multiFighterData = {};
+let multiInputs = [{}, {}, {}, {}];
+let multiSyncTimer = 0;
+let multiInputTimer = 0;
+let peer = null;
+let hostConn = null;
+let guestConns = [];
+const PEER_PREFIX = 'original-fighters-room-';
+
+function resolveMultiFighter(id) {
+    return fighterRoster.find(f => f.id === id) || multiFighterData[id] || fighterRoster[0];
+}
+
 function renderFighterList() {
     const grid = document.getElementById('fighter-list-grid');
     if (!grid) return;
@@ -1483,20 +1411,13 @@ function renderFighterList() {
                     ${isCurrent ? '✅ 選択中' : 'このファイターを使う'}
                 </button>
                 <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" class="btn-edit bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs py-1.5 rounded-xl border-2 border-sky-400 transition">
-                        ✏️ 編集
-                    </button>
-                    <button type="button" class="btn-del bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs py-1.5 rounded-xl border-2 border-rose-400 transition">
-                        🗑 削除
-                    </button>
+                    <button type="button" class="btn-edit bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs py-1.5 rounded-xl border-2 border-sky-400 transition">✏️ 編集</button>
+                    <button type="button" class="btn-del bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs py-1.5 rounded-xl border-2 border-rose-400 transition">🗑 削除</button>
                 </div>
             </div>
         `;
         const img = card.querySelector('img');
-        img.onerror = () => {
-            img.onerror = null;
-            img.src = getFallbackFighterImage(f);
-        };
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
         card.querySelector('.btn-use').addEventListener('click', () => {
             selectedP1Id = f.id;
             playerData = f;
@@ -1517,41 +1438,17 @@ function renderFighterList() {
     });
 }
 
-// マルチプレイ状態
-let isMultiMode = false;
-let isRoomHost = false;
-let multiRoomCode = '';
-let multiChannel = null;
-let mySlotIndex = 0;
-let multiReady = [false, false, false, false];
-let multiConnected = [true, false, false, false];
-let multiRemovedSlots = [false, false, false, false];
-let multiProfiles = [null, null, null, null];
-let multiRematchReady = [false, false, false, false];
-let resolvedSlotIds = null;
-let multiInputs = [{}, {}, {}, {}];
-let multiSyncTimer = 0;
-let multiInputTimer = 0;
-let peer = null;
-let hostConn = null;
-let guestConns = [];
-const PEER_PREFIX = 'original-fighters-room-';
-
-// ストーリークリア状態管理（テストのため一時的にロック解除）
+// ストーリークリア状態管理
 function isStoryCleared() {
-    return true;
+    try { return localStorage.getItem(STORY_CLEARED_KEY) === '1'; } catch (e) { return false; }
 }
-
 function markStoryCleared() {
-    try {
-        localStorage.setItem(STORY_CLEARED_KEY, '1');
-    } catch (e) {}
+    try { localStorage.setItem(STORY_CLEARED_KEY, '1'); } catch (e) {}
     updateTitleLockUI();
 }
-
 function updateTitleLockUI() {
     const unlocked = isStoryCleared();
-    ['btn-to-solo', 'btn-to-multi', 'btn-to-creator'].forEach(id => {
+    ['btn-open-encyclopedia'].forEach(id => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.classList.toggle('opacity-60', !unlocked);
@@ -1566,127 +1463,11 @@ function updateTitleLockUI() {
             existingLock.remove();
         }
     });
-    const encycBtn = document.getElementById('btn-open-encyclopedia');
-    if (encycBtn) {
-        let encycUnlocked = false;
-        try {
-            encycUnlocked = localStorage.getItem(STORY_CLEARED_KEY) === '1';
-        } catch (e) {}
-        encycBtn.classList.toggle('opacity-60', !encycUnlocked);
-        encycBtn.textContent = encycUnlocked ? '📖 図鑑' : '🔒 図鑑';
-    }
-}
-
-// ==================== キャラクター図鑑データ（初期キャラ8人のみ） ====================
-const ENCYCLOPEDIA_DATA = {
-    unlock_macaron: {
-        period: '制作時期：小学4年生',
-        text: '人生で初めて明確に「オリキャラ」として制作したキャラクター。当時ハマっていたゲームから影響を受けまくり、「魔法少女」「オウム」「怪力美少女」などといった、当時のオングが好きだった要素を盛り込んでいる。年齢設定は当時のオングと同い年で、オングが誕生日を迎えるごとにまかろんも成長する設定だった。しかし、中学生に進級するあたりから別のジャンルにハマったため、まかろんが描かれることは減り、年齢もおそらく12歳で止まっている。\n\nまかろんの得意技は物理攻撃で、見た目からは想像できないほどの筋肉を蓄えている。今ではそのような設定のキャラクターは少なくないが、当時にしてはあまり一般的ではなかった設定であるため、ある意味オングは時代の先駆けだったのかもしれない。\n\nあるゲームの中でオウムのキャラクターに出会い、オウムにドハマりしたことがきっかけで、相棒のマスコット的存在としてオウムを携えさせている。オウムの名前であるフジ2ごうも、そのゲームの中でオウムにつけた名前をそのまま使っている。'
-    },
-    unlock_mermaidea: {
-        period: '制作時期：小学5年生～6年生',
-        text: 'いつ作ったかも覚えていないが、昔の自由帳をあさっていたら見つけたキャラクター。当時のイラストにしてはやたら気合が入っており、鉛筆で下書き、ペンで線画、色鉛筆で色塗りと、一枚絵として仕上げられていた。横にローマ字でメイディアと書かれていたため、おそらく名前はマーメイディアにしていたのだろうと推測。名前以外に設定などは見つけられなかったため、魚に恋した人間が魔法で人魚になったという設定は後付け。\n\n制作時期から推測するに、おそらくオングとその家族しか知っている人がいない、ある古のアーケードゲームに登場する人魚のキャラクターに感銘を受けて作られたのであろう。耳が尖っているのも、その元となったキャラクターと共通している。\n\nSDイラストにする都合上省略しているが、実は腕の部分に鱗がある。今は人外に振り切ったキャラクターデザインを好むオングだが、この頃は人間と人外のちょうどいいバランスを保とうとしていたように感じる。また、アピールで人間時代の姿を拝むことができる。'
-    },
-    default_daneyan: {
-        period: '制作時期：小学6年生',
-        text: '現役で活躍しているオリジナルキャラクター代表。小学6年生の時に始めたゲームで、自分のアバターとしてなんとなく作ったキャラクターであるにも関わらず、息が長い。意思を持った鏡餅という設定は、おそらくそのゲームを始めた時期が正月だったからだろう。実は最初に作ったときにはカエルのふりをするアルバイトをしている設定はなく、朱色のパーカーにジーンズをはいている姿だった。しかし、どこかのタイミングで何気なくカエルの格好をさせたのがあまりに似合っていたため、今ではカエルの姿が主となっている。年齢は42歳、身長は50㎝。\n\nだねやんという名前は、実は派生して生まれた名前で、元の名前はたねかつ。たねかつがあだ名でたねおになり、また派生してたねやんと呼ばれるようになり、それをオングの姉が誤字ってだねやんと書いたため、今はだねやんという名前が定着している。\n\nカエルのふりをするアルバイトは梅雨の時期限定で、他にも冬にはアザラシのふりをするアルバイトをしているが、本職はYouTuber。ちゃんと登録者が多く国民的人気を誇っている。まかろんとだねやんは面識があり、まかろんも一時期朱色のパーカーを着ている時期があった。'
-    },
-    unlock_otane: {
-        period: '制作時期：小学6年生',
-        text: 'だねやんの友人キャラクターとして制作したキャラクター。だねやんがかなりハジけた設定をしているため、常識人が必要に思い制作した。だねやんとの違いは、青色のパーカーを着ている点と、目と口の距離である。おたねもだねやん同様餅の妖精であるが、おたねが鏡餅かどうかは書かれていなかった。だねやんがよくやらかすせいで、おたねは常に胃痛に悩まされている。年齢は不明だが、身長はだねやんと同じぐらい。\n\nありとあらゆるコンビニバイトを掛け持ちしており、どこかで聞いたことあるような名前のコンビニエンスストアが並んでいる。おたねがモチーフのステージの名前は「おたねマート」となっているが、当時の設定を記録しているメモにはそんな店舗は存在しない。権利問題に配慮した結果である。\n\n実はだねやん、おたねの他にも、餅の妖精のキャラクターがいる。名前はたねこ、なるお、たのお。それぞれ少しだけ顔に特徴がある。その中から、最も描くことが多いだねやんとおたねを今回は実装したが、今後追加する可能性は十分にある。'
-    },
-    default_mikkii: {
-        period: '制作時期：チュー学3年生',
-        text: '人間のオリジナルキャラクターばかり作っていた中学時代に作った数少ない人外キャラクター。名前の読み方はご想像にお任せ。オングがこの世で1番苦手な動物であるネズミをモチーフに作ったキャラクターであるため、ネズミではなくチンチラという細かい設定がある。ネズミに悪魔のツノとしっぽが生えており、まさに小悪魔と呼ぶにふさわしい見た目。性格も小悪魔系で、不意にシンプルに人間を見下すような発言をするが、特に力があるとかではない。オングの姉からも「シンプルに性格悪くない？」と評されている。ちなみにオス。\n\nアピールをすると天使の姿になるが、密忌逝はなついた相手にはとことん甘え、媚びるという嫌な性格をしている。おそらく天使の姿は、甘えているときのものだろう。\n\n下水道出身のチンチラだが潔癖症持ちで、汚れることが大嫌い。また、ドブネズミなどと呼ばれることは彼にとって最大の屈辱であり、ドブネズミなどと呼んでしまった際には激怒し追いかけまわしてくる…が、別に脅威ではない。'
-    },
-    unlock_veneno: {
-        period: '制作時期：高校1年生',
-        text: '明確なモチーフがあり、ある種擬人化に近いキャラクター。あるゲームの影響で毒性鉱物の胆礬に興味を持ったことがきっかけで、胆礬がモチーフの悪役として設定を考えた。このあたりの時期から、悪役は根っから救いがない純粋悪のほうが良い！という思想になり、天才で完璧なのにどこかズレている設定になった。しかし、ただの完璧サイコパスではつまらないため、喋り方やら話す内容がなんかキモいという属性が加わっている。年齢は27歳、身長は180㎝。\n\nベネノがモチーフのステージの名前は「糖欠ラボ」で、アピールでも糖分を要求してくるように、度を越した甘党。オングが甘いものがそこまで好きではないため、オングが苦手なものがベネノの好物であるといえる。\n\nフローラという名前の弟がいるが、ベネノとの関係性があまりに複雑で歪なため、今回は実装していない。キャラクターデザインは気に入っているため、いずれは実装したい。この前設定をまとめてあるメモアプリを見たら、よくこんな文章書けたなってレベルだったため、どこまで公開するかは考えものだ。'
-    },
-    default_morgana: {
-        period: '制作時期：高校3年生',
-        text: 'でっけぇ女っていいよな…という思いで作ったキャラクター。モチーフは不思議の国のアリスにも登場するグリフォンで、オングが一番好きな童話のキャラクターである。年齢は500歳以上で、身長は3メートル近くあるが、SDイラストなのであまり大きくは見えない。グリフォンを食べた少女が魔女に変化してしまい、絶大な魔力を得る代わりに身体が影に溶けだすようになってしまったという、闇属性のオングを集結させた設定の盛り合わせとなっている。\n\nストーリーでは味方のフリをしたラスボスといった立ち位置になっている。よくある展開など冷静な返答をすると焦るなど、人間でないはずなのに、どこか人間のような振る舞いをする点には、お茶目さと不気味さの両方が現れている。\n\nある魔法使いを探しており、名前はムゥという。モルガナが育てた魔法使いだが、魔女狩りに殺害された。モルガナは受け入れられていないのか理由はわからないが、どこかにいると信じて探し、彷徨い続けている。ムゥの実装については未定。'
-    },
-    default_kagi: {
-        period: '制作時期：大学1年生',
-        text: 'このゲームのために制作したキャラクター。今のオングが好きな要素をすべて詰め込んだ。最初は異形頭キャラにするつもりだったが、SDイラストにする際の見栄えを考え、首なし警察官になった。小学生からキャラクターデザインにハマり、大学生になった今でも飽きていないのは素晴らしいことであると思う。高校生のタイミングであからさまに系統が変わったのは目に見えているが、やはり私は人外が大好きであるということに気が付いた。\n\nストーリーでも漢字の熟語しか喋らないように、人外というより怪異に寄せて設定を作りこんだ。そんな一見怖くてやばそうな怪異が子供好きで優しかったら好きになるしかない(当社比)ため、見た目と性格のギャップにもこだわっている。\n\n名前の鈎は「まがり」と読み、由来は道を曲がる「曲がり」から。正直まだ設定はそこまで作りこめていないため、いつか追記しておきます。'
-    }
-};
-
-function renderEncyclopediaGrid() {
-    const grid = document.getElementById('encyclopedia-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    const order = [
-        'unlock_macaron',
-        'unlock_mermaidea',
-        'default_daneyan',
-        'unlock_otane',
-        'default_mikkii',
-        'unlock_veneno',
-        'default_morgana',
-        'default_kagi'
-    ];
-
-    order.forEach(id => {
-        const f = DEFAULT_FIGHTERS.find(item => item.id === id);
-        const info = ENCYCLOPEDIA_DATA[id];
-        if (!f || !info) return;
-        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 shadow-sm hover:scale-[1.03] hover:bg-amber-50 transition';
-        card.innerHTML = `
-            <div class="w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
-                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
-            </div>
-            <div class="font-arcade text-lg text-slate-900 truncate w-full text-center">${f.name}</div>
-            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
-            <div class="text-[11px] font-bold text-slate-600">${info.period}</div>
-        `;
-        const img = card.querySelector('img');
-        img.onerror = () => {
-            img.onerror = null;
-            img.src = getFallbackFighterImage(f);
-        };
-        card.addEventListener('click', () => openEncyclopediaDetail(id));
-        grid.appendChild(card);
-    });
-}
-
-function openEncyclopediaDetail(id) {
-    const f = DEFAULT_FIGHTERS.find(item => item.id === id);
-    const info = ENCYCLOPEDIA_DATA[id];
-    if (!f || !info) return;
-
-    document.getElementById('encyc-detail-name').textContent = f.name;
-    document.getElementById('encyc-detail-period').textContent = info.period;
-    document.getElementById('encyc-detail-desc').textContent = info.text;
-
-    const normalImg = document.getElementById('encyc-detail-normal-img');
-    normalImg.onerror = () => {
-        normalImg.onerror = null;
-        normalImg.src = getFallbackFighterImage(f);
-    };
-    normalImg.src = f.image;
-
-    const appealImg = document.getElementById('encyc-detail-appeal-img');
-    appealImg.onerror = () => {
-        appealImg.onerror = null;
-        appealImg.src = f.image;
-    };
-    appealImg.src = f.appealImage || f.image;
-
-    showScreen('screen-encyclopedia-detail');
 }
 
 // ==================== 画面切り替え ====================
 function stopBattleLoop() {
-    if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-    }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     countdownTimers.forEach(t => clearTimeout(t));
     countdownTimers = [];
 }
@@ -1712,26 +1493,21 @@ function showScreen(screenId) {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
     });
-    document.getElementById(screenId).classList.remove('hidden');
+    const target = document.getElementById(screenId);
+    if (target) target.classList.remove('hidden');
 
-    if (screenId === 'screen-battle') {
-        BGM.play('battle');
-    } else if (screenId === 'screen-credits') {
-        BGM.play('credits');
-    } else if (screenId === 'screen-story') {
-        // ストーリー画面のBGMは各シーン側で制御する
-    } else if (screenId !== 'screen-loading') {
-        BGM.play('menu');
-    }
+    if (screenId === 'screen-battle') BGM.play('battle');
+    else if (screenId === 'screen-credits') BGM.play('credits');
+    else if (screenId === 'screen-story') { /* ストーリー側で制御 */ }
+    else if (screenId !== 'screen-loading') BGM.play('menu');
+
     if (screenId === 'screen-title') {
         updateTitlePreview();
         updateTitleLockUI();
-        if (pendingStoryUnlocks.length > 0) {
-            showUnlockModalIfPending(pendingStoryUnlocks);
-        }
+        if (pendingStoryUnlocks.length > 0) showUnlockModalIfPending(pendingStoryUnlocks);
     }
     if (screenId === 'screen-fighter-list') renderFighterList();
-    if (screenId === 'screen-encyclopedia') renderEncyclopediaGrid();
+    if (screenId === 'screen-encyclopedia') renderEncyclopediaList();
     if (screenId === 'screen-select') renderSelectScreen();
     if (screenId === 'screen-stage-select') renderStageSelectScreen();
     if (screenId === 'screen-creator') initCreatorScreen();
@@ -1751,6 +1527,51 @@ function showToast(msg) {
     }, 2400);
 }
 
+// ==================== キャラクター図鑑レンダリング ====================
+function renderEncyclopediaList() {
+    const grid = document.getElementById('encyclopedia-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    DEFAULT_FIGHTERS.forEach(f => {
+        const entry = ENCYCLOPEDIA_DATA[f.id];
+        if (!entry) return;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 hover:bg-violet-50 hover:scale-[1.02] transition shadow-sm';
+        card.innerHTML = `
+            <div class="w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-arcade text-lg text-slate-900 truncate w-full text-center">${f.name}</div>
+            <div class="text-[11px] font-black text-slate-500">${entry.period}</div>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
+        card.addEventListener('click', () => openEncyclopediaDetail(f));
+        grid.appendChild(card);
+    });
+}
+
+function openEncyclopediaDetail(f) {
+    const entry = ENCYCLOPEDIA_DATA[f.id];
+    if (!entry) return;
+    document.getElementById('encyc-detail-name').textContent = f.name;
+    document.getElementById('encyc-detail-period').textContent = entry.period;
+    document.getElementById('encyc-detail-desc').textContent = entry.desc;
+
+    const normalImg = document.getElementById('encyc-detail-normal-img');
+    normalImg.onerror = () => { normalImg.onerror = null; normalImg.src = getFallbackFighterImage(f); };
+    normalImg.src = f.image;
+
+    const appealImg = document.getElementById('encyc-detail-appeal-img');
+    appealImg.onerror = () => { appealImg.onerror = null; appealImg.src = getFallbackFighterImage(f); };
+    appealImg.src = f.appealImage || f.image;
+
+    showScreen('screen-encyclopedia-detail');
+}
+
+// ==================== 背景画像読み込み（拡張子大文字小文字対応） ====================
 function loadStageBgImage(key, onLoad) {
     if (!key) return;
     if (stageBgCache[key]) {
@@ -1789,60 +1610,42 @@ function loadStageBgImage(key, onLoad) {
     tryNext();
 }
 
-function preloadAllStageBackgrounds() {
-    Object.keys(STAGE_BG_FILES).forEach(key => loadStageBgImage(key));
-}
-
-function runInitialPreload() {
-    const bar = document.getElementById('loading-bar');
-    const percentEl = document.getElementById('loading-percent');
-    const countEl = document.getElementById('loading-count');
-
-    const tasks = [];
+function preloadAllAssets(onComplete) {
+    const bgKeys = Object.keys(STAGE_BG_FILES);
+    const imgSrcs = [];
     DEFAULT_FIGHTERS.forEach(f => {
-        if (f.image) {
-            tasks.push((done) => {
-                const img = new Image();
-                img.onload = done;
-                img.onerror = done;
-                img.src = f.image;
-            });
-        }
-        if (f.appealImage) {
-            tasks.push((done) => {
-                const img = new Image();
-                img.onload = done;
-                img.onerror = done;
-                img.src = f.appealImage;
-            });
-        }
+        if (f.image) imgSrcs.push(f.image);
+        if (f.appealImage) imgSrcs.push(f.appealImage);
     });
-    Object.keys(STAGE_BG_FILES).forEach(key => {
-        tasks.push((done) => {
-            loadStageBgImage(key, () => done());
-        });
-    });
+    const total = bgKeys.length + imgSrcs.length;
+    let done = 0;
 
-    const total = tasks.length || 1;
-    let loaded = 0;
+    const bar = document.getElementById('loading-bar');
+    const pct = document.getElementById('loading-percent');
+    const cnt = document.getElementById('loading-count');
+
     const updateProgress = () => {
-        const pct = Math.min(100, Math.round((loaded / total) * 100));
-        if (bar) bar.style.width = `${pct}%`;
-        if (percentEl) percentEl.textContent = `${pct}%`;
-        if (countEl) countEl.textContent = `${loaded} / ${total}`;
-        if (loaded >= total) {
-            setTimeout(() => {
-                showScreen('screen-title');
-            }, 200);
+        done++;
+        const ratio = total > 0 ? Math.min(1, done / total) : 1;
+        if (bar) bar.style.width = `${Math.round(ratio * 100)}%`;
+        if (pct) pct.textContent = `${Math.round(ratio * 100)}%`;
+        if (cnt) cnt.textContent = `${Math.min(done, total)} / ${total}`;
+        if (done >= total) {
+            setTimeout(() => { if (onComplete) onComplete(); }, 180);
         }
     };
 
-    if (countEl) countEl.textContent = `0 / ${total}`;
-    tasks.forEach(task => {
-        task(() => {
-            loaded++;
-            updateProgress();
-        });
+    if (total === 0) {
+        if (onComplete) onComplete();
+        return;
+    }
+
+    bgKeys.forEach(key => loadStageBgImage(key, () => updateProgress()));
+    imgSrcs.forEach(src => {
+        const img = new Image();
+        img.onload = updateProgress;
+        img.onerror = updateProgress;
+        img.src = encodeURI(src);
     });
 }
 
@@ -1864,12 +1667,9 @@ function applyStoryBackground(key) {
         swapTo(`url("${stageBgCache[key].src}")`);
         return;
     }
-    const fallback = STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan;
-    swapTo(fallback);
+    swapTo(STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan);
     loadStageBgImage(key, (img) => {
-        if (img && currentStoryBgKey === key) {
-            swapTo(`url("${img.src}")`);
-        }
+        if (img && currentStoryBgKey === key) swapTo(`url("${img.src}")`);
     });
 }
 
@@ -1900,10 +1700,7 @@ function updateTitlePreview() {
     playerData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
     const tInfo = FIGHTER_TYPES[playerData.type] || FIGHTER_TYPES.punch;
     const imgEl = document.getElementById('title-preview-img');
-    imgEl.onerror = () => {
-        imgEl.onerror = null;
-        imgEl.src = getFallbackFighterImage(playerData);
-    };
+    imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = getFallbackFighterImage(playerData); };
     imgEl.src = playerData.image;
     document.getElementById('title-preview-name').textContent = playerData.name;
     const typeEl = document.getElementById('title-preview-type');
@@ -1928,26 +1725,18 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: 'わっかりましたァ！！',
-                    lines: [
-                        { type: 'line', s: 'm', t: 'いい返事ねぇ！助かるわぁ！', showEnemy: 'default_morgana' },
-                        { type: 'line', s: 'm', t: 'それじゃあ、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
-                        { type: 'line', s: 'm', t: 'よろしく頼んだわよぉ～！', showEnemy: 'default_morgana' }
-                    ]
-                },
-                {
-                    text: 'あなたも化物では？',
-                    lines: [
-                        { type: 'line', s: 'm', t: 'ひどいわねぇ！よく言われるけど、わたくしは人間よぉ！', showEnemy: 'default_morgana' },
-                        { type: 'line', s: 'm', t: 'とにかく、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
-                        { type: 'line', s: 'm', t: '頼んだわぁ～！', showEnemy: 'default_morgana' }
-                    ]
-                }
+                { text: 'わっかりましたァ！！', lines: [
+                    { type: 'line', s: 'm', t: 'いい返事ねぇ！助かるわぁ！', showEnemy: 'default_morgana' },
+                    { type: 'line', s: 'm', t: 'それじゃあ、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                    { type: 'line', s: 'm', t: 'よろしく頼んだわよぉ～！', showEnemy: 'default_morgana' }
+                ] },
+                { text: 'あなたも化物では？', lines: [
+                    { type: 'line', s: 'm', t: 'ひどいわねぇ！よく言われるけど、わたくしは人間よぉ！', showEnemy: 'default_morgana' },
+                    { type: 'line', s: 'm', t: 'とにかく、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                    { type: 'line', s: 'm', t: '頼んだわぁ～！', showEnemy: 'default_morgana' }
+                ] }
             ]
         },
-
-        // たねがえる平原
         { type: 'bg', key: 'daneyan', chapter: '～たねがえる平原～', hideEnemy: true },
         { type: 'line', s: 'player', t: 'なんだこの意味の分からない風景は…' },
         { type: 'line', s: 'da', t: 'けろけろ！けろけろ～', showEnemy: 'default_daneyan' },
@@ -1955,27 +1744,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: 'お前、古文書の化物だな！？',
-                    lines: [
-                        { type: 'line', s: 'da', t: '失礼ぴね！だねやんはお餅の妖精ぴ！', showEnemy: 'default_daneyan' },
-                        { type: 'line', s: 'da', t: 'ここでカエルのふりをするアルバイトをしてるんだぴ！', showEnemy: 'default_daneyan' },
-                        { type: 'line', s: 'da', t: '営業妨害すんなぴ！帰ってもらうぴ！', showEnemy: 'default_daneyan' }
-                    ]
-                },
-                {
-                    text: 'どうみてもカエルじゃないだろ！',
-                    lines: [
-                        { type: 'line', s: 'da', t: 'だねやんはどう見てもカエルぴ！けろけろ～', showEnemy: 'default_daneyan' },
-                        { type: 'line', s: 'da', t: '完璧な擬態を見抜かれて腹が立つぴ！', showEnemy: 'default_daneyan' },
-                        { type: 'line', s: 'da', t: 'ぶっとばすぴ！', showEnemy: 'default_daneyan' }
-                    ]
-                }
+                { text: 'お前、古文書の化物だな！？', lines: [
+                    { type: 'line', s: 'da', t: '失礼ぴね！だねやんはお餅の妖精ぴ！', showEnemy: 'default_daneyan' },
+                    { type: 'line', s: 'da', t: 'ここでカエルのふりをするアルバイトをしてるんだぴ！', showEnemy: 'default_daneyan' },
+                    { type: 'line', s: 'da', t: '営業妨害すんなぴ！帰ってもらうぴ！', showEnemy: 'default_daneyan' }
+                ] },
+                { text: 'どうみてもカエルじゃないだろ！', lines: [
+                    { type: 'line', s: 'da', t: 'だねやんはどう見てもカエルぴ！けろけろ～', showEnemy: 'default_daneyan' },
+                    { type: 'line', s: 'da', t: '完璧な擬態を見抜かれて腹が立つぴ！', showEnemy: 'default_daneyan' },
+                    { type: 'line', s: 'da', t: 'ぶっとばすぴ！', showEnemy: 'default_daneyan' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'default_daneyan', bgKey: 'daneyan' },
-
-        // 下水道
         { type: 'bg', key: 'mikkii', chapter: '～下水道～', hideEnemy: true },
         { type: 'line', s: 'player', t: 'この下水道に、小悪魔ネズミがいると書いてあるが…' },
         { type: 'line', s: 'mi', t: 'ちゅう！', showEnemy: 'default_mikkii' },
@@ -1983,25 +1764,17 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: '古文書のネズミめ！書に帰してやる！',
-                    lines: [
-                        { type: 'line', s: 'mi', t: 'ちゅう！！ちゅちゅう！！', showEnemy: 'default_mikkii' },
-                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ（怒）', showEnemy: 'default_mikkii' }
-                    ]
-                },
-                {
-                    text: 'ドブネズミ！',
-                    lines: [
-                        { type: 'line', s: 'mi', t: 'ぢゅぢゅう（げきおこ）', showEnemy: 'default_mikkii' },
-                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ！！', showEnemy: 'default_mikkii' }
-                    ]
-                }
+                { text: '古文書のネズミめ！書に帰してやる！', lines: [
+                    { type: 'line', s: 'mi', t: 'ちゅう！！ちゅちゅう！！', showEnemy: 'default_mikkii' },
+                    { type: 'line', s: 'mi', t: 'ぢゅうーーっ（怒）', showEnemy: 'default_mikkii' }
+                ] },
+                { text: 'ドブネズミ！', lines: [
+                    { type: 'line', s: 'mi', t: 'ぢゅぢゅう（げきおこ）', showEnemy: 'default_mikkii' },
+                    { type: 'line', s: 'mi', t: 'ぢゅうーーっ！！', showEnemy: 'default_mikkii' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'default_mikkii', bgKey: 'mikkii' },
-
-        // 海底
         { type: 'bg', key: 'mermaidea', chapter: '～海底～', hideEnemy: true },
         { type: 'line', s: 'player', t: '次は海か。ここに美しい人魚姫がいるらしい…' },
         { type: 'line', s: 'me', t: 'あら？お客さんかしら', showEnemy: 'unlock_mermaidea' },
@@ -2010,27 +1783,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: '古文書の人魚だな！書に帰れ！',
-                    lines: [
-                        { type: 'line', s: 'me', t: 'ひどい！せっかく外の世界に出られたのに！', showEnemy: 'unlock_mermaidea' },
-                        { type: 'line', s: 'me', t: '本物の海にだって入れたのに、わたしの夢を奪うなんて！', showEnemy: 'unlock_mermaidea' },
-                        { type: 'line', s: 'me', t: 'あなたには海の藻屑になってもらうわ！', showEnemy: 'unlock_mermaidea' }
-                    ]
-                },
-                {
-                    text: '昨日はカレイの煮つけを食べました',
-                    lines: [
-                        { type: 'line', s: 'me', t: 'お魚ちゃんを食べたの！？', showEnemy: 'unlock_mermaidea' },
-                        { type: 'line', s: 'me', t: 'わたしの愛しいお魚ちゃんを食べるなんて…しかも煮つけ！？', showEnemy: 'unlock_mermaidea' },
-                        { type: 'line', s: 'me', t: '許さない…渦潮に呑まれて消えてもらうわ！', showEnemy: 'unlock_mermaidea' }
-                    ]
-                }
+                { text: '古文書の人魚だな！書に帰れ！', lines: [
+                    { type: 'line', s: 'me', t: 'ひどい！せっかく外の世界に出られたのに！', showEnemy: 'unlock_mermaidea' },
+                    { type: 'line', s: 'me', t: '本物の海にだって入れたのに、わたしの夢を奪うなんて！', showEnemy: 'unlock_mermaidea' },
+                    { type: 'line', s: 'me', t: 'あなたには海の藻屑になってもらうわ！', showEnemy: 'unlock_mermaidea' }
+                ] },
+                { text: '昨日はカレイの煮つけを食べました', lines: [
+                    { type: 'line', s: 'me', t: 'お魚ちゃんを食べたの！？', showEnemy: 'unlock_mermaidea' },
+                    { type: 'line', s: 'me', t: 'わたしの愛しいお魚ちゃんを食べるなんて…しかも煮つけ！？', showEnemy: 'unlock_mermaidea' },
+                    { type: 'line', s: 'me', t: '許さない…渦潮に呑まれて消えてもらうわ！', showEnemy: 'unlock_mermaidea' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'unlock_mermaidea', bgKey: 'mermaidea' },
-
-        // ラボ
         { type: 'bg', key: 'veneno', chapter: '～ラボ～', hideEnemy: true },
         { type: 'line', s: 'player', t: '嫌な感じの薬品の匂いだ…でもここに、毒性鉱物の化物がいるらしいからな…' },
         { type: 'line', s: 'v', t: 'ちょっとちょっと！勝手に入ってきてどうしたの？', showEnemy: 'unlock_veneno' },
@@ -2039,27 +1804,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: '話が早いな。とっとと帰れ！',
-                    lines: [
-                        { type: 'line', s: 'v', t: 'やだね！', showEnemy: 'unlock_veneno' },
-                        { type: 'line', s: 'v', t: '今度俺の弟も連れてくる予定なんだから…', showEnemy: 'unlock_veneno' },
-                        { type: 'line', s: 'v', t: '悪い子のお前にはちょっとだけ眠ってもらっちゃうにょん！', showEnemy: 'unlock_veneno' }
-                    ]
-                },
-                {
-                    text: '喋り方キモ！！',
-                    lines: [
-                        { type: 'line', s: 'v', t: 'えぇ！？俺キモい！？', showEnemy: 'unlock_veneno' },
-                        { type: 'line', s: 'v', t: 'あーー傷ついた！今からめっちゃ泣くよ！？', showEnemy: 'unlock_veneno' },
-                        { type: 'line', s: 'v', t: 'ぴえ～～ん（TT）', showEnemy: 'unlock_veneno' }
-                    ]
-                }
+                { text: '話が早いな。とっとと帰れ！', lines: [
+                    { type: 'line', s: 'v', t: 'やだね！', showEnemy: 'unlock_veneno' },
+                    { type: 'line', s: 'v', t: '今度俺の弟も連れてくる予定なんだから…', showEnemy: 'unlock_veneno' },
+                    { type: 'line', s: 'v', t: '悪い子のお前にはちょっとだけ眠ってもらっちゃうにょん！', showEnemy: 'unlock_veneno' }
+                ] },
+                { text: '喋り方キモ！！', lines: [
+                    { type: 'line', s: 'v', t: 'えぇ！？俺キモい！？', showEnemy: 'unlock_veneno' },
+                    { type: 'line', s: 'v', t: 'あーー傷ついた！今からめっちゃ泣くよ！？', showEnemy: 'unlock_veneno' },
+                    { type: 'line', s: 'v', t: 'ぴえ～～ん（TT）', showEnemy: 'unlock_veneno' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'unlock_veneno', bgKey: 'veneno' },
-
-        // メルヘンの国
         { type: 'bg', key: 'macaron', chapter: '～メルヘンの国～', hideEnemy: true },
         { type: 'line', s: 'player', t: 'なんだかゆめかわな空間に来てしまったが…ここにいる魔法少女を探さないとだな' },
         { type: 'line', s: 'ma', t: 'おっすおっす！', showEnemy: 'unlock_macaron' },
@@ -2068,27 +1825,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: '魔法少女め！書に帰ってもらう！',
-                    lines: [
-                        { type: 'line', s: 'ma', t: 'え"ぇ"！？なんか急展開すぎね！？', showEnemy: 'unlock_macaron' },
-                        { type: 'line', s: 'ma', t: 'あたしのパワーをなめてたらあかんからね！', showEnemy: 'unlock_macaron' },
-                        { type: 'line', s: 'ma', t: 'いざ、生き残りをかけた戦いじゃあ！！', showEnemy: 'unlock_macaron' }
-                    ]
-                },
-                {
-                    text: 'そのオウム、触ってもいいか？',
-                    lines: [
-                        { type: 'line', s: 'ma', t: 'いいけど、フジ2ごう結構重いよ？', showEnemy: 'unlock_macaron' },
-                        { type: 'line', s: 'ma', t: 'あんたじゃ腕折れると思うけど…', showEnemy: 'unlock_macaron' },
-                        { type: 'line', s: 'ma', t: 'んじゃわかった！あたしと勝負して、勝ったらフジ2ごうを触ってもいいよ！', showEnemy: 'unlock_macaron' }
-                    ]
-                }
+                { text: '魔法少女め！書に帰ってもらう！', lines: [
+                    { type: 'line', s: 'ma', t: 'え"ぇ"！？なんか急展開すぎね！？', showEnemy: 'unlock_macaron' },
+                    { type: 'line', s: 'ma', t: 'あたしのパワーをなめてたらあかんからね！', showEnemy: 'unlock_macaron' },
+                    { type: 'line', s: 'ma', t: 'いざ、生き残りをかけた戦いじゃあ！！', showEnemy: 'unlock_macaron' }
+                ] },
+                { text: 'そのオウム、触ってもいいか？', lines: [
+                    { type: 'line', s: 'ma', t: 'いいけど、フジ2ごう結構重いよ？', showEnemy: 'unlock_macaron' },
+                    { type: 'line', s: 'ma', t: 'あんたじゃ腕折れると思うけど…', showEnemy: 'unlock_macaron' },
+                    { type: 'line', s: 'ma', t: 'んじゃわかった！あたしと勝負して、勝ったらフジ2ごうを触ってもいいよ！', showEnemy: 'unlock_macaron' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'unlock_macaron', bgKey: 'macaron' },
-
-        // だねやんマート
         { type: 'bg', key: 'otane', chapter: '～だねやんマート～', hideEnemy: true },
         { type: 'line', s: 'player', t: '少し疲れたから、コンビニで一休みするか…' },
         { type: 'line', s: 'o', t: 'あ、どうも', showEnemy: 'unlock_otane' },
@@ -2097,27 +1846,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: '最初のカエルの仲間か？',
-                    lines: [
-                        { type: 'line', s: 'o', t: 'あ、一応友達です', showEnemy: 'unlock_otane' },
-                        { type: 'line', s: 'o', t: 'おたねのことも書に帰してくれるんですか？', showEnemy: 'unlock_otane' },
-                        { type: 'line', s: 'o', t: 'あ、でもなんか流れ的に…バトルします？', showEnemy: 'unlock_otane' }
-                    ]
-                },
-                {
-                    text: 'カエルよりずいぶんまともそうだな…',
-                    lines: [
-                        { type: 'line', s: 'o', t: 'まあ、そうでしょうね', showEnemy: 'unlock_otane' },
-                        { type: 'line', s: 'o', t: 'だねやんがハジけすぎではある', showEnemy: 'unlock_otane' },
-                        { type: 'line', s: 'o', t: 'とりあえずバトルでもします…？', showEnemy: 'unlock_otane' }
-                    ]
-                }
+                { text: '最初のカエルの仲間か？', lines: [
+                    { type: 'line', s: 'o', t: 'あ、一応友達です', showEnemy: 'unlock_otane' },
+                    { type: 'line', s: 'o', t: 'おたねのことも書に帰してくれるんですか？', showEnemy: 'unlock_otane' },
+                    { type: 'line', s: 'o', t: 'あ、でもなんか流れ的に…バトルします？', showEnemy: 'unlock_otane' }
+                ] },
+                { text: 'カエルよりずいぶんまともそうだな…', lines: [
+                    { type: 'line', s: 'o', t: 'まあ、そうでしょうね', showEnemy: 'unlock_otane' },
+                    { type: 'line', s: 'o', t: 'だねやんがハジけすぎではある', showEnemy: 'unlock_otane' },
+                    { type: 'line', s: 'o', t: 'とりあえずバトルでもします…？', showEnemy: 'unlock_otane' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'unlock_otane', bgKey: 'otane' },
-
-        // 横断歩道前
         { type: 'bg', key: 'kagi', chapter: '～横断歩道前～', hideEnemy: true },
         { type: 'line', s: 'player', t: '首なしの警官がいるって、本当ならかなり怖いが…' },
         { type: 'line', s: 'k', t: '交通安全…交通安全…', showEnemy: 'default_kagi' },
@@ -2126,27 +1867,19 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: 'ば、化物！とっとと書に戻れ！',
-                    lines: [
-                        { type: 'line', s: 'k', t: '古文書…？', showEnemy: 'default_kagi' },
-                        { type: 'line', s: 'k', t: '不可能…子供大事…', showEnemy: 'default_kagi' },
-                        { type: 'line', s: 'k', t: '治安維持…危険排除…', showEnemy: 'default_kagi' }
-                    ]
-                },
-                {
-                    text: 'ギャーーっ！！出たぁーー！！',
-                    lines: [
-                        { type: 'line', s: 'k', t: '…？', showEnemy: 'default_kagi' },
-                        { type: 'line', s: 'k', t: '悲鳴…悲鳴…', showEnemy: 'default_kagi' },
-                        { type: 'line', s: 'k', t: '安全安心…心配無用…', showEnemy: 'default_kagi' }
-                    ]
-                }
+                { text: 'ば、化物！とっとと書に戻れ！', lines: [
+                    { type: 'line', s: 'k', t: '古文書…？', showEnemy: 'default_kagi' },
+                    { type: 'line', s: 'k', t: '不可能…子供大事…', showEnemy: 'default_kagi' },
+                    { type: 'line', s: 'k', t: '治安維持…危険排除…', showEnemy: 'default_kagi' }
+                ] },
+                { text: 'ギャーーっ！！出たぁーー！！', lines: [
+                    { type: 'line', s: 'k', t: '…？', showEnemy: 'default_kagi' },
+                    { type: 'line', s: 'k', t: '悲鳴…悲鳴…', showEnemy: 'default_kagi' },
+                    { type: 'line', s: 'k', t: '安全安心…心配無用…', showEnemy: 'default_kagi' }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'default_kagi', bgKey: 'kagi' },
-
-        // 最終決戦：モルガナ
         { type: 'bg', key: 'morgana', chapter: '～最終決戦～', hideEnemy: true },
         { type: 'line', s: 'player', t: 'モルガナ！すべての化物を書に帰してきたぞ！' },
         { type: 'line', s: 'm', t: 'あらぁ！やるじゃなぁい！', showEnemy: 'default_morgana' },
@@ -2155,29 +1888,21 @@ function buildStoryQueue() {
         {
             type: 'choice',
             options: [
-                {
-                    text: 'な、なにぃいいい！！',
-                    lines: [
-                        { type: 'line', s: 'm', t: '良い反応をするじゃなぁい…', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'この現実世界に出てくる方法を見つけたのも、すべてわたくしの魔法によるものよぉ', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'でも、あまりに皆が暴れるものだから、わたくしが掠れてはいけないと思って…', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'あなたには最初から、邪魔者の排除をお願いしていたのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'さあ、決着をつけようじゃなぁい！', showEnemy: 'default_morgana', morganaNormal: true }
-                    ]
-                },
-                {
-                    text: '予想通りの展開だな',
-                    lines: [
-                        { type: 'line', s: 'm', t: 'な、なんでそんなこと言うのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'で、でも、あなたは知らないわぁ、わたくしが現実にやってきた真の理由を！', showEnemy: 'default_morgana', morganaNormal: true },
-                        { type: 'line', s: 'm', t: 'もう知る必要もないけれど…だってあなたは、もうすぐあの世行きだもの！', showEnemy: 'default_morgana', morganaNormal: true }
-                    ]
-                }
+                { text: 'な、なにぃいいい！！', lines: [
+                    { type: 'line', s: 'm', t: '良い反応をするじゃなぁい…', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'この現実世界に出てくる方法を見つけたのも、すべてわたくしの魔法によるものよぉ', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'でも、あまりに皆が暴れるものだから、わたくしが掠れてはいけないと思って…', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'あなたには最初から、邪魔者の排除をお願いしていたのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'さあ、決着をつけようじゃなぁい！', showEnemy: 'default_morgana', morganaNormal: true }
+                ] },
+                { text: '予想通りの展開だな', lines: [
+                    { type: 'line', s: 'm', t: 'な、なんでそんなこと言うのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'で、でも、あなたは知らないわぁ、わたくしが現実にやってきた真の理由を！', showEnemy: 'default_morgana', morganaNormal: true },
+                    { type: 'line', s: 'm', t: 'もう知る必要もないけれど…だってあなたは、もうすぐあの世行きだもの！', showEnemy: 'default_morgana', morganaNormal: true }
+                ] }
             ]
         },
         { type: 'battle', enemyId: 'default_morgana', bgKey: 'morgana' },
-
-        // エンディング
         { type: 'bg', key: 'morgana', hideEnemy: true, bgm: 'menu' },
         { type: 'line', s: 'sys', t: 'こうして、英雄[名前]によって、古文書の化物たちは皆、書の世界へと帰り…', bgm: 'menu' },
         { type: 'line', s: 'sys', t: '再び世界の均衡は保たれたのであった！\nめでたしめでたし！', bgm: 'menu' },
@@ -2188,12 +1913,8 @@ function buildStoryQueue() {
 function updateStorySprites(enemyId) {
     const pSprite = document.getElementById('story-player-sprite');
     const eSprite = document.getElementById('story-enemy-sprite');
-
     const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
-    pSprite.onerror = () => {
-        pSprite.onerror = null;
-        pSprite.src = getFallbackFighterImage(pData);
-    };
+    pSprite.onerror = () => { pSprite.onerror = null; pSprite.src = getFallbackFighterImage(pData); };
     pSprite.src = pData.image;
     pSprite.style.transform = 'scaleX(1)';
 
@@ -2208,37 +1929,25 @@ function updateStorySprites(enemyId) {
     }
     const eData = fighterRoster.find(f => f.id === enemyId);
     if (!eData) {
-        eSprite.onload = null;
-        eSprite.onerror = null;
         eSprite.classList.add('hidden');
-        eSprite.removeAttribute('src');
-        eSprite.removeAttribute('data-src');
         currentStoryEnemyId = null;
         return;
     }
 
     let spriteSrc = eData.image;
     let transformStyle = 'scaleX(-1)';
-    if (enemyId === 'default_morgana') {
-        if (!morganaUseNormalSprite && eData.appealImage) {
-            spriteSrc = eData.appealImage;
-            transformStyle = 'scaleX(1)';
-        } else {
-            spriteSrc = eData.image;
-            transformStyle = 'scaleX(-1)';
-        }
+    if (enemyId === 'default_morgana' && !morganaUseNormalSprite && eData.appealImage) {
+        spriteSrc = eData.appealImage;
+        transformStyle = 'scaleX(1)';
     }
 
     const isSameSprite = (currentStoryEnemyId === enemyId && eSprite.getAttribute('data-src') === spriteSrc);
     currentStoryEnemyId = enemyId;
     eSprite.style.transform = transformStyle;
-
     if (!isSameSprite) {
         eSprite.classList.add('hidden');
         eSprite.onload = () => {
-            if (eSprite.getAttribute('data-src') === spriteSrc) {
-                eSprite.classList.remove('hidden');
-            }
+            if (eSprite.getAttribute('data-src') === spriteSrc) eSprite.classList.remove('hidden');
         };
         eSprite.onerror = () => {
             eSprite.onerror = null;
@@ -2272,7 +1981,6 @@ function openStoryPrebattle(enemyId, bgKey) {
     const enemy = fighterRoster.find(f => f.id === enemyId) || fighterRoster[0];
     const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
     const tInfo = FIGHTER_TYPES[enemy.type] || FIGHTER_TYPES.punch;
-
     currentStoryEnemyId = enemyId;
     currentBattleBgKey = bgKey;
 
@@ -2289,16 +1997,13 @@ function openStoryPrebattle(enemyId, bgKey) {
     const typeBadge = document.getElementById('prebattle-enemy-type');
     typeBadge.textContent = `${tInfo.label}タイプ`;
     typeBadge.className = `inline-block font-arcade text-base px-4 py-1 rounded-xl border-2 border-slate-900 ${tInfo.badge}`;
-
     document.getElementById('prebattle-val-hp').textContent = enemy.hp;
     document.getElementById('prebattle-val-atk').textContent = enemy.atk;
     document.getElementById('prebattle-val-spd').textContent = enemy.spd || 100;
     document.getElementById('prebattle-bar-hp').style.width = `${Math.min(100, (enemy.hp / 150) * 100)}%`;
     document.getElementById('prebattle-bar-atk').style.width = `${Math.min(100, (enemy.atk / 150) * 100)}%`;
     document.getElementById('prebattle-bar-spd').style.width = `${Math.min(100, ((enemy.spd || 100) / 150) * 100)}%`;
-
     document.getElementById('prebattle-enemy-desc').textContent = FIGHTER_LORE[enemy.id] || tInfo.desc;
-
     showScreen('screen-story-prebattle');
 }
 
@@ -2317,17 +2022,12 @@ function advanceStory() {
         else if (item.bgm) BGM.play(item.bgm);
         else BGM.play('story');
         const ch = document.getElementById('story-chapter-badge');
-        if (item.chapter) {
-            ch.textContent = item.chapter;
-            ch.classList.remove('hidden');
-        } else {
-            ch.classList.add('hidden');
-        }
+        if (item.chapter) { ch.textContent = item.chapter; ch.classList.remove('hidden'); }
+        else ch.classList.add('hidden');
         if (item.hideEnemy) updateStorySprites(null);
         advanceStory();
         return;
     }
-
     if (item.type === 'prologue') {
         BGM.play('serious');
         const pOverlay = document.getElementById('story-prologue-overlay');
@@ -2341,7 +2041,6 @@ function advanceStory() {
         });
         return;
     }
-
     if (item.type === 'create') {
         document.getElementById('story-prologue-overlay').classList.add('hidden');
         storyReturnToStory = true;
@@ -2351,12 +2050,10 @@ function advanceStory() {
         showToast('キミの英雄をつくろう！');
         return;
     }
-
     if (item.type === 'battle') {
         openStoryPrebattle(item.enemyId, item.bgKey);
         return;
     }
-
     if (item.type === 'credits') {
         markStoryCleared();
         unlockTitle('story_clear');
@@ -2376,7 +2073,6 @@ function advanceStory() {
         };
         return;
     }
-
     if (item.type === 'choice') {
         const choicesEl = document.getElementById('story-choices');
         choicesEl.innerHTML = '';
@@ -2398,21 +2094,11 @@ function advanceStory() {
         });
         return;
     }
-
     if (item.type === 'line') {
-        if (item.bgm === 'stop') {
-            BGM.stop();
-        } else if (item.bgm) {
-            BGM.play(item.bgm);
-        }
-        if (item.morganaNormal) {
-            morganaUseNormalSprite = true;
-        }
-        if (item.showEnemy) {
-            updateStorySprites(item.showEnemy);
-        } else {
-            updateStorySprites(currentStoryEnemyId);
-        }
+        if (item.bgm === 'stop') BGM.stop();
+        else if (item.bgm) BGM.play(item.bgm);
+        if (item.morganaNormal) morganaUseNormalSprite = true;
+        updateStorySprites(item.showEnemy || currentStoryEnemyId);
         const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
         const spInfo = STORY_SPEAKERS[item.s] || STORY_SPEAKERS.sys;
         document.getElementById('story-speaker').textContent = spInfo.label.replace('[名前]', pData.name);
@@ -2429,6 +2115,7 @@ document.getElementById('story-prologue-overlay').addEventListener('click', () =
     advanceStory();
 });
 
+// ==================== 選択画面 ====================
 function getSlotLabel(idx) {
     if (isMultiMode) {
         if (idx === 0) return '1P (HOST)';
@@ -2448,8 +2135,34 @@ function areAllMultiPlayersReady() {
     return connectedCount >= 2;
 }
 
+function areAllRematchReady() {
+    let count = 0;
+    for (let i = 0; i < battlePlayerCount; i++) {
+        if (multiConnected[i] && !multiRemovedSlots[i]) {
+            count++;
+            if (!multiRematchReady[i]) return false;
+        }
+    }
+    return count >= 1;
+}
+
+function updateRematchButtonUI() {
+    const rematchBtn = document.getElementById('btn-rematch');
+    if (!rematchBtn || !isMultiMode || isStoryBattle) return;
+    let total = 0, ready = 0;
+    for (let i = 0; i < battlePlayerCount; i++) {
+        if (multiConnected[i] && !multiRemovedSlots[i]) {
+            total++;
+            if (multiRematchReady[i]) ready++;
+        }
+    }
+    const mine = multiRematchReady[mySlotIndex];
+    rematchBtn.textContent = mine ? `✅ 連戦OK (${ready}/${total})` : `🔄 もういちど戦う (${ready}/${total})`;
+}
+
 function updateSelectSlotButtons() {
     document.getElementById('multi-room-badge').classList.toggle('hidden', !isMultiMode);
+    // マルチプレイ時は2人モードを削除し、常に4人モード
     document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode);
     document.getElementById('btn-ready-toggle').classList.toggle('hidden', !isMultiMode);
     if (isMultiMode) {
@@ -2493,6 +2206,7 @@ function updateSelectSlotButtons() {
 }
 
 function renderSelectScreen() {
+    if (isMultiMode) battlePlayerCount = 4;
     if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
     updateSelectSlotButtons();
     const grid = document.getElementById('select-grid');
@@ -2541,21 +2255,17 @@ function renderSelectScreen() {
             <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
         `;
         const img = card.querySelector('img');
-        img.onerror = () => {
-            img.onerror = null;
-            img.src = getFallbackFighterImage(f);
-        };
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
         card.addEventListener('click', () => {
             const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
             selectedSlotIds[targetSlot] = f.id;
-            if (targetSlot === 0) {
-                selectedP1Id = f.id;
-                playerData = f;
-            } else if (targetSlot === 1) {
-                selectedP2Id = f.id;
-            }
+            if (targetSlot === 0) { selectedP1Id = f.id; playerData = f; }
+            else if (targetSlot === 1) { selectedP2Id = f.id; }
+            if (!f.isDefault) multiFighterData[f.id] = f;
             if (isMultiMode && multiChannel) {
-                multiChannel.postMessage({ type: 'pick', slot: targetSlot, fighterId: f.id });
+                const pickMsg = { type: 'pick', slot: targetSlot, fighterId: f.id };
+                if (!f.isDefault) pickMsg.fighterData = f;
+                multiChannel.postMessage(pickMsg);
             }
             SoundFX.init();
             SoundFX.playChargeTick(targetSlot === 0 ? 1 : 2);
@@ -2579,7 +2289,7 @@ function renderSelectScreen() {
                 addBtn.addEventListener('click', () => {
                     multiRemovedSlots[s] = false;
                     if (multiChannel) {
-                        multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
+                        multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
                     }
                     renderSelectScreen();
                 });
@@ -2590,7 +2300,7 @@ function renderSelectScreen() {
         const col = getSlotColors(s);
         const slotVal = selectedSlotIds[s];
         const isRandom = slotVal === 'RANDOM';
-        const fData = isRandom ? null : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
+        const fData = isRandom ? null : resolveMultiFighter(slotVal);
         const tInfo = fData ? (FIGHTER_TYPES[fData.type] || FIGHTER_TYPES.punch) : null;
         const prof = isMultiMode && multiConnected[s] ? (s === mySlotIndex ? playerProfile : multiProfiles[s]) : null;
         const profHtml = prof ? `<div class="text-[9px] font-black text-amber-200 leading-tight"><div class="truncate">${prof.upper} ${prof.lower}</div><div class="truncate">${prof.nickname}</div></div>` : '';
@@ -2630,29 +2340,23 @@ function renderSelectScreen() {
                 e.stopPropagation();
                 multiRemovedSlots[s] = true;
                 if (multiChannel) {
-                    multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
+                    multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
                 }
                 renderSelectScreen();
             });
         }
         const bImg = box.querySelector('img');
         if (bImg && fData) {
-            bImg.onerror = () => {
-                bImg.onerror = null;
-                bImg.src = getFallbackFighterImage(fData);
-            };
+            bImg.onerror = () => { bImg.onerror = null; bImg.src = getFallbackFighterImage(fData); };
         }
         box.addEventListener('click', () => {
-            if (!isMultiMode) {
-                selectingSlot = s;
-                renderSelectScreen();
-            }
+            if (!isMultiMode) { selectingSlot = s; renderSelectScreen(); }
         });
         panel.appendChild(box);
     }
 }
 
-// ==================== ステージ選択画面（ちらつき防止：カード再利用） ====================
+// ==================== ステージ選択画面 ====================
 let stageCardsBuilt = false;
 
 function buildStageCardsOnce() {
@@ -2673,9 +2377,7 @@ function buildStageCardsOnce() {
     randCard.addEventListener('click', () => {
         if (isMultiMode && !isRoomHost) return;
         selectedStageKey = 'RANDOM';
-        if (isMultiMode && multiChannel) {
-            multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
-        }
+        if (isMultiMode && multiChannel) multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
         SoundFX.init();
         SoundFX.playChargeTick(2);
         renderStageSelectScreen();
@@ -2692,15 +2394,11 @@ function buildStageCardsOnce() {
             <div class="font-black text-xs text-slate-900 truncate w-full text-center">${label}</div>
         `;
         const thumbDiv = card.querySelector('div');
-        loadStageBgImage(key, (img) => {
-            if (img) thumbDiv.style.backgroundImage = `url("${img.src}")`;
-        });
+        loadStageBgImage(key, (img) => { if (img) thumbDiv.style.backgroundImage = `url("${img.src}")`; });
         card.addEventListener('click', () => {
             if (isMultiMode && !isRoomHost) return;
             selectedStageKey = key;
-            if (isMultiMode && multiChannel) {
-                multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
-            }
+            if (isMultiMode && multiChannel) multiChannel.postMessage({ type: 'stage-pick', stageKey: selectedStageKey });
             SoundFX.init();
             SoundFX.playChargeTick(1);
             renderStageSelectScreen();
@@ -2784,12 +2482,10 @@ function getCanvasPos(e) {
         y: (e.clientY - rect.top) * (drawCanvas.height / rect.height)
     };
 }
-
 function pushUndo() {
     undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
     if (undoStack.length > 20) undoStack.shift();
 }
-
 function setDrawTool(tool) {
     drawTool = tool;
     ['pen', 'eraser', 'bucket'].forEach(t => {
@@ -2800,7 +2496,6 @@ function setDrawTool(tool) {
             : 'px-2.5 py-1.5 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-bold text-xs';
     });
 }
-
 function setEditType(type) {
     currentEditType = type;
     document.querySelectorAll('.type-btn').forEach(btn => {
@@ -2857,27 +2552,21 @@ function hexToRgba(hex) {
     const num = parseInt(clean, 16);
     return [(num >> 16) & 255, (num >> 8) & 255, num & 255, 255];
 }
-
 function floodFill(startX, startY, fillHex) {
-    const w = drawCanvas.width;
-    const h = drawCanvas.height;
+    const w = drawCanvas.width, h = drawCanvas.height;
     const imgData = drawCtx.getImageData(0, 0, w, h);
     const data = imgData.data;
-    const sx = Math.floor(startX);
-    const sy = Math.floor(startY);
+    const sx = Math.floor(startX), sy = Math.floor(startY);
     if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
-
     const startIdx = (sy * w + sx) * 4;
     const sr = data[startIdx], sg = data[startIdx + 1], sb = data[startIdx + 2], sa = data[startIdx + 3];
     const [fr, fg, fb, fa] = hexToRgba(fillHex);
     if (sr === fr && sg === fg && sb === fb && sa === fa) return;
-
     const match = (idx) =>
         Math.abs(data[idx] - sr) < 25 &&
         Math.abs(data[idx + 1] - sg) < 25 &&
         Math.abs(data[idx + 2] - sb) < 25 &&
         Math.abs(data[idx + 3] - sa) < 25;
-
     const stack = [[sx, sy]];
     const visited = new Uint8Array(w * h);
     while (stack.length > 0) {
@@ -2888,10 +2577,7 @@ function floodFill(startX, startY, fillHex) {
         const idx = p * 4;
         if (!match(idx)) continue;
         visited[p] = 1;
-        data[idx] = fr;
-        data[idx + 1] = fg;
-        data[idx + 2] = fb;
-        data[idx + 3] = fa;
+        data[idx] = fr; data[idx + 1] = fg; data[idx + 2] = fb; data[idx + 3] = fa;
         stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
     drawCtx.putImageData(imgData, 0, 0);
@@ -2900,10 +2586,7 @@ function floodFill(startX, startY, fillHex) {
 drawCanvas.addEventListener('mousedown', (e) => {
     const pos = getCanvasPos(e);
     pushUndo();
-    if (drawTool === 'bucket') {
-        floodFill(pos.x, pos.y, document.getElementById('draw-color').value);
-        return;
-    }
+    if (drawTool === 'bucket') { floodFill(pos.x, pos.y, document.getElementById('draw-color').value); return; }
     isDrawing = true;
     drawCtx.beginPath();
     drawCtx.moveTo(pos.x, pos.y);
@@ -2924,10 +2607,7 @@ drawCanvas.addEventListener('mousemove', (e) => {
     drawCtx.lineTo(pos.x, pos.y);
     drawCtx.stroke();
 });
-window.addEventListener('mouseup', () => {
-    isDrawing = false;
-    drawCtx.globalCompositeOperation = 'source-over';
-});
+window.addEventListener('mouseup', () => { isDrawing = false; drawCtx.globalCompositeOperation = 'source-over'; });
 
 document.getElementById('tab-draw-normal').addEventListener('click', () => {
     if (drawMode === 'appeal') {
@@ -2943,7 +2623,6 @@ document.getElementById('tab-draw-normal').addEventListener('click', () => {
         document.getElementById('tab-draw-appeal').className = 'flex-1 py-1 rounded-lg border-2 border-slate-400 bg-white text-slate-900 font-black text-xs';
     }
 });
-
 document.getElementById('tab-draw-appeal').addEventListener('click', () => {
     if (drawMode === 'normal') {
         normalImageData = drawCanvas.toDataURL('image/png');
@@ -2961,9 +2640,7 @@ document.getElementById('tab-draw-appeal').addEventListener('click', () => {
 
 function isCanvasBlank(canvas) {
     const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    for (let i = 3; i < px.length; i += 4) {
-        if (px[i] > 0) return false;
-    }
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 0) return false;
     return true;
 }
 
@@ -3027,8 +2704,7 @@ document.getElementById('btn-save-fighter').addEventListener('click', () => {
     if (hp === 150) unlockTitle('create_hp_150');
     if (atk === 150) unlockTitle('create_atk_150');
     if (spd === 150) unlockTitle('create_spd_150');
-    const customCount = fighterRoster.filter(f => !f.isDefault).length;
-    if (customCount >= 5) unlockTitle('create_five');
+    if (fighterRoster.filter(f => !f.isDefault).length >= 5) unlockTitle('create_five');
     showScreen('screen-fighter-list');
     showUnlockModalIfPending(pendingGeneralUnlocks);
 });
@@ -3038,11 +2714,7 @@ document.getElementById('btn-save-fighter').addEventListener('click', () => {
         const sHp = document.getElementById('slider-hp');
         const sAtk = document.getElementById('slider-atk');
         const sSpd = document.getElementById('slider-spd');
-        const others = {
-            hp: [sAtk, sSpd],
-            atk: [sHp, sSpd],
-            spd: [sHp, sAtk]
-        }[key];
+        const others = { hp: [sAtk, sSpd], atk: [sHp, sSpd], spd: [sHp, sAtk] }[key];
         let diff = (Number(sHp.value) + Number(sAtk.value) + Number(sSpd.value)) - 300;
         for (const o of others) {
             if (diff === 0) break;
@@ -3074,17 +2746,11 @@ document.querySelectorAll('.color-swatch').forEach(btn => {
         btn.classList.add('ring-2', 'ring-amber-400');
     });
 });
-document.querySelectorAll('.type-btn').forEach(btn => {
-    btn.addEventListener('click', () => setEditType(btn.dataset.type));
-});
+document.querySelectorAll('.type-btn').forEach(btn => btn.addEventListener('click', () => setEditType(btn.dataset.type)));
 
 const uploadWarningModal = document.getElementById('upload-warning-modal');
-document.getElementById('btn-open-upload-warning').addEventListener('click', () => {
-    uploadWarningModal.classList.remove('hidden');
-});
-document.getElementById('btn-upload-cancel').addEventListener('click', () => {
-    uploadWarningModal.classList.add('hidden');
-});
+document.getElementById('btn-open-upload-warning').addEventListener('click', () => uploadWarningModal.classList.remove('hidden'));
+document.getElementById('btn-upload-cancel').addEventListener('click', () => uploadWarningModal.classList.add('hidden'));
 document.getElementById('btn-upload-ok').addEventListener('click', () => {
     uploadWarningModal.classList.add('hidden');
     document.getElementById('input-image-upload').click();
@@ -3099,8 +2765,7 @@ document.getElementById('input-image-upload').addEventListener('change', (e) => 
             pushUndo();
             drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
             const scale = Math.min(drawCanvas.width / img.width, drawCanvas.height / img.height);
-            const dw = img.width * scale;
-            const dh = img.height * scale;
+            const dw = img.width * scale, dh = img.height * scale;
             drawCtx.drawImage(img, (drawCanvas.width - dw) / 2, (drawCanvas.height - dh) / 2, dw, dh);
             showToast('画像を読み込みました！');
         };
@@ -3121,6 +2786,30 @@ let p1MovedDuringBattle = false;
 let countdownTimers = [];
 const keys = {};
 
+function triggerJump(f) {
+    if (f && f.hp > 0 && f.jumpsLeft > 0) {
+        f.vy = -680;
+        f.onGround = false;
+        f.jumpsLeft--;
+        SoundFX.playJump();
+    }
+}
+function triggerAttack(f, dir) {
+    if (f && f.hp > 0 && f.atkCooldown <= 0) {
+        if (dir === 'left') f.facing = -1;
+        if (dir === 'right') f.facing = 1;
+        const target = fighters.find(o => o !== f && o.hp > 0) || (f === p1 ? p2 : p1);
+        f.doNormalAttack(target, dir || (f.facing === 1 ? 'right' : 'left'));
+    }
+}
+function triggerDash(f) {
+    if (f && f.hp > 0 && f.dashCooldown <= 0) {
+        f.dashTimer = 0.16;
+        f.dashCooldown = 0.9;
+        f.vx = f.facing * (360 + (f.spd - 50) * 5.2);
+    }
+}
+
 window.addEventListener('keydown', (e) => {
     if (!document.getElementById('screen-story').classList.contains('hidden')) {
         if ((e.code === 'Space' || e.code === 'Enter') && document.getElementById('story-choices').classList.contains('hidden')) {
@@ -3132,107 +2821,39 @@ window.addEventListener('keydown', (e) => {
 
     keys[e.code] = true;
     if (battleState === 'fight' && p1 && p1.hp > 0) {
-        if (isMultiMode && !isRoomHost) {
-            if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
-                e.preventDefault();
-            }
-            if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-                p1MovedDuringBattle = true;
-            }
-            if (e.code === 'KeyE') {
-                unlockTitle('battle_appeal');
-            }
-            sendGuestAction(e.code);
-            return;
-        }
-        if (e.code === 'Space' && p1.jumpsLeft > 0) {
+        const isGuestOnline = isMultiMode && !isRoomHost;
+        if (e.code === 'Space') {
             e.preventDefault();
-            p1.vy = -680;
-            p1.onGround = false;
-            p1.jumpsLeft--;
-            SoundFX.playJump();
+            if (isGuestOnline && multiChannel) multiChannel.postMessage({ type: 'input', slot: mySlotIndex, action: 'jump' });
+            else triggerJump(p1);
         }
-        if (e.code === 'KeyW' && p1.atkCooldown <= 0) {
-            const target = fighters.find(f => f !== p1 && f.hp > 0) || p2;
-            p1.doNormalAttack(target, p1.facing === 1 ? 'right' : 'left');
+        if (e.code === 'KeyW') {
+            const dir = p1.facing === 1 ? 'right' : 'left';
+            if (isGuestOnline && multiChannel) multiChannel.postMessage({ type: 'input', slot: mySlotIndex, action: 'attack', dir });
+            else triggerAttack(p1, dir);
         }
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code) && p1.atkCooldown <= 0) {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
             e.preventDefault();
             const dirMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
             const dir = dirMap[e.code];
-            if (dir === 'left') p1.facing = -1;
-            if (dir === 'right') p1.facing = 1;
-            const target = fighters.find(f => f !== p1 && f.hp > 0) || p2;
-            p1.doNormalAttack(target, dir);
+            if (isGuestOnline && multiChannel) multiChannel.postMessage({ type: 'input', slot: mySlotIndex, action: 'attack', dir });
+            else triggerAttack(p1, dir);
         }
         if (e.code === 'KeyE') {
-            p1.appealTimer = 0.8;
-            SoundFX.playAppeal();
             unlockTitle('battle_appeal');
+            if (isGuestOnline && multiChannel) multiChannel.postMessage({ type: 'input', slot: mySlotIndex, action: 'appeal' });
+            else { p1.appealTimer = 0.8; SoundFX.playAppeal(); }
         }
         if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
             p1MovedDuringBattle = true;
         }
-        if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && p1.dashCooldown <= 0) {
-            p1.dashTimer = 0.16;
-            p1.dashCooldown = 0.9;
-            p1.vx = p1.facing * (360 + (p1.spd - 50) * 5.2);
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+            if (isGuestOnline && multiChannel) multiChannel.postMessage({ type: 'input', slot: mySlotIndex, action: 'dash' });
+            else triggerDash(p1);
         }
     }
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-function sendGuestAction(code) {
-    if (!isMultiMode || isRoomHost || !multiChannel) return;
-    if (['Space', 'KeyW', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(code)) {
-        multiChannel.postMessage({ type: 'action', slot: mySlotIndex, code });
-    }
-}
-
-function sendGuestInput() {
-    if (!isMultiMode || isRoomHost || !multiChannel) return;
-    multiChannel.postMessage({
-        type: 'input',
-        slot: mySlotIndex,
-        input: {
-            left: Boolean(keys['KeyA']),
-            right: Boolean(keys['KeyD']),
-            special: Boolean(keys['KeyS'] || keys['KeyK'])
-        }
-    });
-}
-
-function handleRemoteAction(slot, code) {
-    const f = fighters.find(item => item.slotIndex === slot);
-    if (!f || f.hp <= 0 || battleState !== 'fight') return;
-    if (code === 'Space' && f.jumpsLeft > 0) {
-        f.vy = -680;
-        f.onGround = false;
-        f.jumpsLeft--;
-        SoundFX.playJump();
-    }
-    if (code === 'KeyW' && f.atkCooldown <= 0) {
-        const target = fighters.find(o => o !== f && o.hp > 0) || p2;
-        f.doNormalAttack(target, f.facing === 1 ? 'right' : 'left');
-    }
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code) && f.atkCooldown <= 0) {
-        const dirMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-        const dir = dirMap[code];
-        if (dir === 'left') f.facing = -1;
-        if (dir === 'right') f.facing = 1;
-        const target = fighters.find(o => o !== f && o.hp > 0) || p2;
-        f.doNormalAttack(target, dir);
-    }
-    if (code === 'KeyE') {
-        f.appealTimer = 0.8;
-        SoundFX.playAppeal();
-    }
-    if ((code === 'ShiftLeft' || code === 'ShiftRight') && f.dashCooldown <= 0) {
-        f.dashTimer = 0.16;
-        f.dashCooldown = 0.9;
-        f.vx = f.facing * (360 + (f.spd - 50) * 5.2);
-    }
-}
 
 function resizeBattleCanvas() {
     battleCanvas.width = battleCanvas.clientWidth || 1280;
@@ -3245,9 +2866,9 @@ function spawnText(x, y, text, color) {
 
 class Fighter {
     constructor(data, isPlayer, x, slotIndex = 0, isRemote = false) {
+        this.id = data.id;
         this.slotIndex = slotIndex;
         this.isRemote = isRemote;
-        this.id = data.id;
         this.isDefault = Boolean(data.isDefault);
         this.tookDamage = false;
         this.name = data.name;
@@ -3263,7 +2884,7 @@ class Fighter {
         this.y = (battleCanvas.height - 96) - this.h;
         this.vx = 0;
         this.vy = 0;
-        this.facing = isPlayer ? 1 : -1;
+        this.facing = slotIndex === 0 ? 1 : -1;
         this.onGround = true;
         this.jumpsLeft = 2;
         this.atkCooldown = 0;
@@ -3281,17 +2902,12 @@ class Fighter {
         this.aiTimer = 0;
         this.koFallAngle = 0;
         this.img = new Image();
-        this.img.onerror = () => {
-            this.img.onerror = null;
-            this.img.src = getFallbackFighterImage(data);
-        };
+        this.img.onerror = () => { this.img.onerror = null; this.img.src = getFallbackFighterImage(data); };
         this.img.src = data.image;
         this.appealImg = null;
         if (data.appealImage) {
             this.appealImg = new Image();
-            this.appealImg.onerror = () => {
-                this.appealImg = null;
-            };
+            this.appealImg.onerror = () => { this.appealImg = null; };
             this.appealImg.src = data.appealImage;
         }
     }
@@ -3317,10 +2933,7 @@ class Fighter {
                 owner: this,
                 x: this.x + this.w / 2 + (vx !== 0 ? Math.sign(vx) * 42 : 0),
                 y: this.y + this.h / 2 + (vy !== 0 ? Math.sign(vy) * 42 : -4),
-                vx,
-                vy,
-                dmg: baseDmg * mult,
-                life: 1.5
+                vx, vy, dmg: baseDmg * mult, life: 1.5
             });
             SoundFX.playShoot();
         } else {
@@ -3334,7 +2947,6 @@ class Fighter {
                 else if (atkDir === 'left') inHitbox = dx <= 0 && -dx <= range && Math.abs(dy) <= 75;
                 else if (atkDir === 'up') inHitbox = dy <= 0 && -dy <= range && Math.abs(dx) <= 75;
                 else if (atkDir === 'down') inHitbox = dy >= 0 && dy <= range && Math.abs(dx) <= 75;
-
                 if (inHitbox) {
                     const fromFront = Math.sign(this.x - opponent.x) === opponent.facing;
                     opponent.takeDamage(baseDmg * mult, this, fromFront);
@@ -3346,15 +2958,7 @@ class Fighter {
     fireGunnerBeam(opponent) {
         const len = this.chargeTime >= 3 ? 600 : this.chargeTime >= 2 ? 400 : 220;
         const thick = this.chargeTime >= 3 ? 36 : this.chargeTime >= 2 ? 26 : 16;
-        beams.push({
-            x: this.x + this.w / 2 + this.facing * 36,
-            y: this.y + this.h / 2 - 4,
-            dir: this.facing,
-            len,
-            thick,
-            life: 0.28,
-            maxLife: 0.28
-        });
+        beams.push({ x: this.x + this.w / 2 + this.facing * 36, y: this.y + this.h / 2 - 4, dir: this.facing, len, thick, life: 0.28, maxLife: 0.28 });
         this.specialCooldown = 1.8;
         SoundFX.playBeam();
         shake = 10;
@@ -3380,13 +2984,8 @@ class Fighter {
             }
             rawDamage *= 1.2;
         }
-        if (this.type === 'punch' && this.specialHolding && this.punchBoostLevel === 0) {
-            this.chargeTime = 0;
-        }
-        if (this.type === 'toughness' && this.specialHolding) {
-            this.specialHolding = false;
-            this.healAccum = 0;
-        }
+        if (this.type === 'punch' && this.specialHolding && this.punchBoostLevel === 0) this.chargeTime = 0;
+        if (this.type === 'toughness' && this.specialHolding) { this.specialHolding = false; this.healAccum = 0; }
         const dmg = Math.max(2, Math.round(rawDamage));
         this.hp = Math.max(0, this.hp - dmg);
         this.tookDamage = true;
@@ -3395,9 +2994,7 @@ class Fighter {
         shake = 7;
         SoundFX.playHit();
         spawnText(this.x + this.w / 2, this.y - 10, `-${dmg}`, '#ef4444');
-        if (this.hp <= 0 && !eliminatedOrder.includes(this)) {
-            eliminatedOrder.push(this);
-        }
+        if (this.hp <= 0 && !eliminatedOrder.includes(this)) eliminatedOrder.push(this);
     }
 
     update(dt, opponent) {
@@ -3414,15 +3011,14 @@ class Fighter {
         let wantSpecial = false;
 
         if (battleState === 'fight' && this.hp > 0) {
-            if (this.isPlayer) {
+            if (this.isRemote) {
+                const inp = multiInputs[this.slotIndex] || {};
+                moveDir = inp.moveDir || 0;
+                wantSpecial = Boolean(inp.special);
+            } else if (this.isPlayer) {
                 if (keys['KeyA']) moveDir = -1;
                 if (keys['KeyD']) moveDir = 1;
                 wantSpecial = Boolean(keys['KeyS'] || keys['KeyK']);
-            } else if (this.isRemote) {
-                const inp = multiInputs[this.slotIndex] || {};
-                if (inp.left) moveDir = -1;
-                if (inp.right) moveDir = 1;
-                wantSpecial = Boolean(inp.special);
             } else {
                 this.aiTimer -= dt;
                 const target = opponent && opponent.hp > 0 ? opponent : null;
@@ -3433,40 +3029,25 @@ class Fighter {
                     this.facing = dirToTarget;
 
                     if (this.type === 'gunner') {
-                        if (dist < 220) {
-                            moveDir = -dirToTarget;
-                        } else if (dist > 400) {
-                            moveDir = dirToTarget;
-                        } else if (Math.random() < 0.04) {
-                            moveDir = Math.random() < 0.5 ? dirToTarget : -dirToTarget;
-                        }
-                        if (dist >= 140 && dist <= 650 && this.atkCooldown <= 0 && Math.random() < 0.025) {
-                            this.doNormalAttack(target);
-                        }
+                        if (dist < 220) moveDir = -dirToTarget;
+                        else if (dist > 400) moveDir = dirToTarget;
+                        else if (Math.random() < 0.04) moveDir = Math.random() < 0.5 ? dirToTarget : -dirToTarget;
+                        if (dist >= 140 && dist <= 650 && this.atkCooldown <= 0 && Math.random() < 0.025) this.doNormalAttack(target);
                         if (this.specialCooldown <= 0 && dist >= 240 && dist <= 620 && !this.specialHolding && Math.random() < 0.004) {
                             this.specialHolding = true;
                             this.chargeTime = 0;
                         }
-                        if (this.specialHolding && (this.chargeTime >= 0.7 + Math.random() * 0.5 || dist < 130)) {
-                            wantSpecial = false;
-                        } else if (this.specialHolding) {
-                            wantSpecial = true;
-                        }
+                        if (this.specialHolding && (this.chargeTime >= 0.7 + Math.random() * 0.5 || dist < 130)) wantSpecial = false;
+                        else if (this.specialHolding) wantSpecial = true;
                     } else if (this.type === 'toughness' && this.hp < this.maxHp * 0.5 && dist > 180 && Math.random() < 0.14) {
                         wantSpecial = true;
                     } else if (this.type === 'counter' && dist < 150 && target.attackAnim > 0 && Math.random() < 0.14) {
                         wantSpecial = true;
                     } else {
-                        if (this.hp < this.maxHp * 0.25 && dist < 130 && Math.random() < 0.2) {
-                            moveDir = -dirToTarget;
-                        } else if (dist > 78) {
-                            moveDir = dirToTarget;
-                        } else if (this.atkCooldown <= 0 && Math.random() < 0.04) {
-                            this.doNormalAttack(target);
-                        }
-                        if (this.type === 'punch' && dist > 220 && !this.specialHolding && Math.random() < 0.006) {
-                            wantSpecial = true;
-                        }
+                        if (this.hp < this.maxHp * 0.25 && dist < 130 && Math.random() < 0.2) moveDir = -dirToTarget;
+                        else if (dist > 78) moveDir = dirToTarget;
+                        else if (this.atkCooldown <= 0 && Math.random() < 0.04) this.doNormalAttack(target);
+                        if (this.type === 'punch' && dist > 220 && !this.specialHolding && Math.random() < 0.006) wantSpecial = true;
                     }
 
                     if (this.onGround && (target.y + 30 < this.y ? Math.random() < 0.025 : Math.random() < 0.009)) {
@@ -3550,7 +3131,6 @@ class Fighter {
             ctx.fill();
             ctx.globalAlpha = 1;
         }
-
         if (this.type === 'counter' && this.specialHolding) {
             ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
             ctx.strokeStyle = '#f59e0b';
@@ -3560,7 +3140,6 @@ class Fighter {
             ctx.fill();
             ctx.stroke();
         }
-
         if (this.type === 'gunner' && this.specialHolding) {
             const r = Math.min(34, 8 + this.chargeTime * 10);
             ctx.fillStyle = 'rgba(56, 189, 248, 0.7)';
@@ -3568,7 +3147,6 @@ class Fighter {
             ctx.arc(this.facing * 44, -8, r, 0, Math.PI * 2);
             ctx.fill();
         }
-
         if (this.hp <= 0) {
             this.koFallAngle = Math.min(Math.PI / 2, this.koFallAngle + 0.08);
             ctx.translate(0, 26 * (this.koFallAngle / (Math.PI / 2)));
@@ -3603,10 +3181,7 @@ class Fighter {
 }
 
 function drawDreamcorePoolStage() {
-    const w = battleCanvas.width;
-    const h = battleCanvas.height;
-    const groundY = h - 96;
-
+    const w = battleCanvas.width, h = battleCanvas.height, groundY = h - 96;
     if (currentBattleBgImg) {
         bCtx.drawImage(currentBattleBgImg, 0, 0, w, h);
         bCtx.fillStyle = 'rgba(15, 23, 42, 0.35)';
@@ -3615,7 +3190,6 @@ function drawDreamcorePoolStage() {
         bCtx.fillRect(0, groundY - 3, w, 6);
         return;
     }
-
     const skyGrad = bCtx.createLinearGradient(0, 0, 0, groundY);
     skyGrad.addColorStop(0, '#c7f9ff');
     skyGrad.addColorStop(0.55, '#e8fbfd');
@@ -3626,11 +3200,9 @@ function drawDreamcorePoolStage() {
     bCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     bCtx.strokeStyle = 'rgba(148, 210, 218, 0.65)';
     bCtx.lineWidth = 3;
-    const archCount = 5;
-    const archW = w / archCount;
+    const archCount = 5, archW = w / archCount;
     for (let i = 0; i < archCount; i++) {
-        const ax = i * archW + archW * 0.15;
-        const aw = archW * 0.7;
+        const ax = i * archW + archW * 0.15, aw = archW * 0.7;
         bCtx.fillRect(ax, groundY - 220, aw * 0.18, 220);
         bCtx.fillRect(ax + aw * 0.82, groundY - 220, aw * 0.18, 220);
         bCtx.beginPath();
@@ -3641,42 +3213,16 @@ function drawDreamcorePoolStage() {
         bCtx.fill();
         bCtx.stroke();
     }
-
     bCtx.fillStyle = '#dff6f8';
     bCtx.fillRect(0, groundY - 40, w, 40);
-    bCtx.strokeStyle = 'rgba(125, 200, 212, 0.45)';
-    bCtx.lineWidth = 1.5;
-    for (let tx = 0; tx < w; tx += 36) {
-        bCtx.beginPath();
-        bCtx.moveTo(tx, groundY - 40);
-        bCtx.lineTo(tx, groundY);
-        bCtx.stroke();
-    }
-
     const waterGrad = bCtx.createLinearGradient(0, groundY, 0, h);
     waterGrad.addColorStop(0, '#5eead4');
     waterGrad.addColorStop(0.4, '#2dd4bf');
     waterGrad.addColorStop(1, '#0d9488');
     bCtx.fillStyle = waterGrad;
     bCtx.fillRect(0, groundY, w, h - groundY);
-
-    const waveT = performance.now() * 0.002;
-    bCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-    bCtx.lineWidth = 2;
-    for (let wy = groundY + 14; wy < h; wy += 18) {
-        bCtx.beginPath();
-        for (let wx = 0; wx <= w; wx += 40) {
-            const yy = wy + Math.sin(wx * 0.02 + waveT + wy) * 3;
-            if (wx === 0) bCtx.moveTo(wx, yy);
-            else bCtx.lineTo(wx, yy);
-        }
-        bCtx.stroke();
-    }
-
     bCtx.fillStyle = '#ffffff';
     bCtx.fillRect(0, groundY - 4, w, 10);
-    bCtx.fillStyle = '#5eead4';
-    bCtx.fillRect(0, groundY + 6, w, 3);
 }
 
 function updateHUD() {
@@ -3688,47 +3234,11 @@ function updateHUD() {
     document.getElementById('hud-timer').textContent = Math.max(0, Math.ceil(battleTime));
 
     if (fighters.length >= 4) {
-        const p3 = fighters[2];
-        const p4 = fighters[3];
+        const p3 = fighters[2], p4 = fighters[3];
         document.getElementById('hud-p3-hp').style.width = `${Math.max(0, (p3.hp / p3.maxHp) * 100)}%`;
         document.getElementById('hud-p4-hp').style.width = `${Math.max(0, (p4.hp / p4.maxHp) * 100)}%`;
         document.getElementById('hud-p3-hp-text').textContent = `${Math.ceil(p3.hp)} / ${p3.maxHp}`;
         document.getElementById('hud-p4-hp-text').textContent = `${Math.ceil(p4.hp)} / ${p4.maxHp}`;
-    }
-}
-
-function areAllRematchReady() {
-    let connectedCount = 0;
-    for (let i = 0; i < battlePlayerCount; i++) {
-        if (multiConnected[i] && !multiRemovedSlots[i]) {
-            connectedCount++;
-            if (!multiRematchReady[i]) return false;
-        }
-    }
-    return connectedCount >= 2;
-}
-
-function updateRematchButtonUI() {
-    if (!isMultiMode || isStoryBattle) return;
-    const rematchBtn = document.getElementById('btn-rematch');
-    const selectBtn = document.getElementById('btn-result-select');
-    if (rematchBtn) {
-        let readyCount = 0;
-        let totalCount = 0;
-        for (let i = 0; i < battlePlayerCount; i++) {
-            if (multiConnected[i] && !multiRemovedSlots[i]) {
-                totalCount++;
-                if (multiRematchReady[i]) readyCount++;
-            }
-        }
-        rematchBtn.textContent = multiRematchReady[mySlotIndex]
-            ? `✅ 連戦OK (${readyCount}/${totalCount})`
-            : `🔄 連戦に同意 (${readyCount}/${totalCount})`;
-    }
-    if (selectBtn) {
-        selectBtn.disabled = !isRoomHost;
-        selectBtn.classList.toggle('opacity-50', !isRoomHost);
-        selectBtn.textContent = isRoomHost ? '⚔️ ファイター選択へ' : 'ホストの操作待ち';
     }
 }
 
@@ -3739,10 +3249,8 @@ function endBattle(winner) {
     SoundFX.playFanfare();
 
     if (isMultiMode && isRoomHost && multiChannel) {
-        multiChannel.postMessage({
-            type: 'end',
-            winnerSlot: winner && typeof winner.slotIndex === 'number' ? winner.slotIndex : -1
-        });
+        const winnerSlot = (winner && typeof winner.slotIndex === 'number') ? winner.slotIndex : -1;
+        multiChannel.postMessage({ type: 'end', winnerSlot });
     }
 
     const titleEl = document.getElementById('result-title');
@@ -3765,21 +3273,17 @@ function endBattle(winner) {
             default_kagi: 'story_kagi',
             default_morgana: 'story_morgana'
         };
-        if (isStoryBattle && p2 && storyTitleMap[p2.id]) {
-            unlockTitle(storyTitleMap[p2.id]);
+        if (isStoryBattle && p2 && storyTitleMap[p2.id]) unlockTitle(storyTitleMap[p2.id]);
+        if (!isStoryBattle && !p1.isDefault && p1.type === 'punch' && defeatedIds.includes('unlock_macaron')) {
+            unlockTitle('orig_punch_macaron');
         }
         const checkPair = (a, b, key) => {
-            if ((p1.id === a && defeatedIds.includes(b)) || (p1.id === b && defeatedIds.includes(a))) {
-                unlockTitle(key);
-            }
+            if ((p1.id === a && defeatedIds.includes(b)) || (p1.id === b && defeatedIds.includes(a))) unlockTitle(key);
         };
         checkPair('unlock_veneno', 'default_morgana', 'pair_veneno_morgana');
         checkPair('default_kagi', 'unlock_macaron', 'pair_kagi_macaron');
         checkPair('default_daneyan', 'unlock_otane', 'pair_daneyan_otane');
         checkPair('default_mikkii', 'unlock_mermaidea', 'pair_mikkii_mermaidea');
-        if (!isStoryBattle && !p1.isDefault && p1.type === 'punch' && defeatedIds.includes('unlock_macaron')) {
-            unlockTitle('orig_punch_macaron');
-        }
     }
 
     if (isStoryBattle && winner === p1) {
@@ -3805,10 +3309,16 @@ function endBattle(winner) {
         titleEl.className = 'font-arcade text-4xl text-red-600 mb-2';
         subEl.classList.remove('hidden');
         rematchBtn.classList.remove('hidden');
-        rematchBtn.textContent = '🔄 もういちど戦う';
-        selectBtn.classList.remove('hidden');
-        selectBtn.disabled = false;
-        selectBtn.classList.remove('opacity-50');
+        multiRematchReady = [false, false, false, false];
+        if (isMultiMode) {
+            updateRematchButtonUI();
+            selectBtn.classList.toggle('hidden', !isRoomHost);
+            selectBtn.textContent = '⚔️ ファイター選択へ（全員）';
+        } else {
+            rematchBtn.textContent = '🔄 もういちど戦う';
+            selectBtn.classList.remove('hidden');
+            selectBtn.textContent = '⚔️ ファイター選択へ';
+        }
         titleBtn.classList.remove('hidden');
         selectBtn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold py-2.5 rounded-xl border-2 border-sky-400';
 
@@ -3825,13 +3335,7 @@ function endBattle(winner) {
         });
 
         titleEl.textContent = winner === 'draw' ? 'TIME UP' : 'K.O.!';
-        subEl.textContent =
-            winner === 'draw' ? '引き分け！' : winner === p1 ? `🎉 ${p1.name} の勝利！` : `${winner.name} の勝利…`;
-        selectBtn.textContent = '⚔️ ファイター選択へ';
-        if (isMultiMode) {
-            multiRematchReady = [false, false, false, false];
-            updateRematchButtonUI();
-        }
+        subEl.textContent = winner === 'draw' ? '引き分け！' : winner === p1 ? `🎉 ${p1.name} の勝利！` : `${winner.name} の勝利…`;
     }
 
     setTimeout(() => {
@@ -3840,62 +3344,18 @@ function endBattle(winner) {
     }, 900);
 }
 
-function broadcastBattleState() {
-    if (!isMultiMode || !isRoomHost || !multiChannel) return;
-    multiChannel.postMessage({
-        type: 'state',
-        battleTime,
-        fighters: fighters.map(f => ({
-            slotIndex: f.slotIndex,
-            x: f.x,
-            y: f.y,
-            hp: f.hp,
-            facing: f.facing,
-            attackAnim: f.attackAnim,
-            attackDir: f.attackDir,
-            hurtTimer: f.hurtTimer,
-            appealTimer: f.appealTimer,
-            specialHolding: f.specialHolding,
-            chargeTime: f.chargeTime,
-            punchBoostLevel: f.punchBoostLevel
-        })),
-        bullets: bullets.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })),
-        beams: beams.map(bm => ({ x: bm.x, y: bm.y, dir: bm.dir, len: bm.len, thick: bm.thick, life: bm.life, maxLife: bm.maxLife }))
-    });
-}
-
-function applyBattleState(msg) {
-    if (typeof msg.battleTime === 'number') battleTime = msg.battleTime;
-    if (Array.isArray(msg.fighters)) {
-        msg.fighters.forEach(sf => {
-            const f = fighters.find(item => item.slotIndex === sf.slotIndex);
-            if (!f) return;
-            f.x = sf.x;
-            f.y = sf.y;
-            f.hp = sf.hp;
-            f.facing = sf.facing;
-            f.attackAnim = sf.attackAnim;
-            f.attackDir = sf.attackDir;
-            f.hurtTimer = sf.hurtTimer;
-            f.appealTimer = sf.appealTimer;
-            f.specialHolding = sf.specialHolding;
-            f.chargeTime = sf.chargeTime;
-            f.punchBoostLevel = sf.punchBoostLevel;
-        });
-    }
-    if (Array.isArray(msg.bullets)) bullets = msg.bullets;
-    if (Array.isArray(msg.beams)) beams = msg.beams;
-}
-
 function battleLoop(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
     lastFrameTime = now;
+    const isGuestOnline = isMultiMode && !isRoomHost;
 
-    if (isMultiMode && !isRoomHost) {
+    if (isGuestOnline) {
         multiInputTimer += dt;
-        if (multiInputTimer >= 0.04) {
+        if (multiInputTimer >= 0.05 && multiChannel && battleState === 'fight') {
             multiInputTimer = 0;
-            sendGuestInput();
+            const moveDir = keys['KeyA'] ? -1 : (keys['KeyD'] ? 1 : 0);
+            const special = Boolean(keys['KeyS'] || keys['KeyK']);
+            multiChannel.postMessage({ type: 'input', slot: mySlotIndex, moveDir, special });
         }
     } else if (hitstop > 0) {
         hitstop -= dt;
@@ -3908,9 +3368,7 @@ function battleLoop(now) {
                 endBattle(top || p1 || p2);
             } else {
                 const alive = activeList.filter(f => f.hp > 0);
-                if (alive.length <= 1) {
-                    endBattle(alive[0] || p2 || p1);
-                }
+                if (alive.length <= 1) endBattle(alive[0] || p2 || p1);
             }
         }
 
@@ -3935,31 +3393,37 @@ function battleLoop(now) {
                     break;
                 }
             }
-            if (hit) {
-                bullets.splice(i, 1);
-                continue;
-            }
-            if (b.life <= 0 || b.x < -50 || b.x > battleCanvas.width + 50 || b.y < -50 || b.y > battleCanvas.height + 50) {
+            if (hit || b.life <= 0 || b.x < -50 || b.x > battleCanvas.width + 50 || b.y < -50 || b.y > battleCanvas.height + 50) {
                 bullets.splice(i, 1);
             }
         }
 
         beams = beams.filter(bm => (bm.life -= dt) > 0);
-        particles.forEach(pt => {
-            pt.x += pt.vx * dt;
-            pt.y += pt.vy * dt;
-            pt.vy += 400 * dt;
-            pt.life -= dt;
-        });
+        particles.forEach(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 400 * dt; pt.life -= dt; });
         particles = particles.filter(pt => pt.life > 0);
         floatingTexts.forEach(ft => { ft.y -= 36 * dt; ft.life -= dt; });
         floatingTexts = floatingTexts.filter(ft => ft.life > 0);
 
-        if (isMultiMode && isRoomHost) {
+        if (isMultiMode && isRoomHost && multiChannel) {
             multiSyncTimer += dt;
-            if (multiSyncTimer >= 0.04) {
+            if (multiSyncTimer >= 0.05) {
                 multiSyncTimer = 0;
-                broadcastBattleState();
+                multiChannel.postMessage({
+                    type: 'state',
+                    battleTime,
+                    battleState,
+                    fighters: activeList.map(f => ({
+                        slotIndex: f.slotIndex,
+                        x: f.x, y: f.y, vx: f.vx, vy: f.vy,
+                        facing: f.facing, hp: f.hp,
+                        attackAnim: f.attackAnim, attackDir: f.attackDir,
+                        hurtTimer: f.hurtTimer, appealTimer: f.appealTimer,
+                        specialHolding: f.specialHolding, punchBoostLevel: f.punchBoostLevel,
+                        chargeTime: f.chargeTime
+                    })),
+                    bullets: bullets.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })),
+                    beams: beams.map(bm => ({ x: bm.x, y: bm.y, dir: bm.dir, len: bm.len, thick: bm.thick, life: bm.life, maxLife: bm.maxLife }))
+                });
             }
         }
     }
@@ -3983,7 +3447,6 @@ function battleLoop(now) {
         bCtx.fill();
         bCtx.stroke();
     });
-
     beams.forEach(bm => {
         bCtx.fillStyle = `rgba(56, 189, 248, ${bm.life / bm.maxLife})`;
         const bx = bm.dir === 1 ? bm.x : bm.x - bm.len;
@@ -3991,14 +3454,12 @@ function battleLoop(now) {
         bCtx.fillStyle = `rgba(255, 255, 255, ${bm.life / bm.maxLife})`;
         bCtx.fillRect(bx, bm.y - bm.thick / 4, bm.len, bm.thick / 2);
     });
-
     particles.forEach(pt => {
         bCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         bCtx.fillStyle = pt.color;
         bCtx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
     });
     bCtx.globalAlpha = 1;
-
     floatingTexts.forEach(ft => {
         bCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
         bCtx.font = '900 22px Inter';
@@ -4028,12 +3489,11 @@ function startBattle() {
     }
 
     const span = Math.max(200, battleCanvas.width - 200);
+    p1 = null;
+    p2 = null;
     fighters = [];
     eliminatedOrder = [];
     multiInputs = [{}, {}, {}, {}];
-    multiRematchReady = [false, false, false, false];
-    multiSyncTimer = 0;
-    multiInputTimer = 0;
 
     if (isStoryBattle) {
         const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
@@ -4053,13 +3513,13 @@ function startBattle() {
                 : selectedSlotIds[slotIdx];
             const fData = slotVal === 'RANDOM'
                 ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)]
-                : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
+                : resolveMultiFighter(slotVal);
             const fx = 80 + (span * idx) / Math.max(1, activeSlots.length - 1);
-            const isLocalPlayer = slotIdx === (isMultiMode ? mySlotIndex : 0);
-            const isRemotePlayer = isMultiMode && multiConnected[slotIdx] && !isLocalPlayer;
-            const f = new Fighter(fData, isLocalPlayer, fx, slotIdx, isRemotePlayer);
+            const isLocal = slotIdx === (isMultiMode ? mySlotIndex : 0);
+            const isRemote = isMultiMode && isRoomHost && multiConnected[slotIdx] && slotIdx !== 0;
+            const f = new Fighter(fData, isLocal, fx, slotIdx, isRemote);
             fighters.push(f);
-            if (isLocalPlayer) p1 = f;
+            if (isLocal) p1 = f;
             else if (!p2) p2 = f;
         });
         if (!p1 && fighters.length > 0) p1 = fighters[0];
@@ -4084,12 +3544,16 @@ function startBattle() {
     document.getElementById('hud-p1-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t1.badge}`;
     document.getElementById('hud-p2-type').textContent = t2.label;
     document.getElementById('hud-p2-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t2.badge}`;
+    document.getElementById('hud-p1-hp').style.width = '100%';
+    document.getElementById('hud-p2-hp').style.width = '100%';
+    document.getElementById('hud-p1-hp-text').textContent = `${p1.maxHp} / ${p1.maxHp}`;
+    document.getElementById('hud-p2-hp-text').textContent = `${p2.maxHp} / ${p2.maxHp}`;
+    document.getElementById('hud-timer').textContent = '99';
 
     const hudBottom = document.getElementById('hud-bottom-4p');
     if (!isStoryBattle && battlePlayerCount === 4 && fighters.length >= 4) {
         hudBottom.classList.remove('hidden');
-        const p3 = fighters[2];
-        const p4 = fighters[3];
+        const p3 = fighters[2], p4 = fighters[3];
         document.getElementById('hud-p3-name').textContent = p3.name;
         document.getElementById('hud-p4-name').textContent = p4.name;
         const t3 = FIGHTER_TYPES[p3.type] || FIGHTER_TYPES.punch;
@@ -4098,75 +3562,42 @@ function startBattle() {
         document.getElementById('hud-p3-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t3.badge}`;
         document.getElementById('hud-p4-type').textContent = t4.label;
         document.getElementById('hud-p4-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t4.badge}`;
+        document.getElementById('hud-p3-hp').style.width = '100%';
+        document.getElementById('hud-p4-hp').style.width = '100%';
+        document.getElementById('hud-p3-hp-text').textContent = `${p3.maxHp} / ${p3.maxHp}`;
+        document.getElementById('hud-p4-hp-text').textContent = `${p4.maxHp} / ${p4.maxHp}`;
     } else {
         hudBottom.classList.add('hidden');
     }
+    updateHUD();
 
     document.getElementById('battle-overlay').classList.add('hidden');
-    const call = document.getElementById('battle-start-call');
-    const callText = document.getElementById('battle-start-text');
-    call.classList.remove('hidden');
-
-    const steps = ['3', '2', '1', 'GO!!'];
-    steps.forEach((label, idx) => {
-        const timer = setTimeout(() => {
-            callText.textContent = label;
-            if (label === 'GO!!') {
-                SoundFX.playChargeTick(3);
-                battleState = 'fight';
-                const hideTimer = setTimeout(() => call.classList.add('hidden'), 650);
-                countdownTimers.push(hideTimer);
-            } else {
-                SoundFX.playChargeTick(1);
-            }
-        }, idx * 800);
-        countdownTimers.push(timer);
-    });
+    const callEl = document.getElementById('battle-start-call');
+    const textEl = document.getElementById('battle-start-text');
+    callEl.classList.remove('hidden');
+    textEl.textContent = '3';
+    SoundFX.playChargeTick(1);
+    countdownTimers = [
+        setTimeout(() => { textEl.textContent = '2'; SoundFX.playChargeTick(1); }, 700),
+        setTimeout(() => { textEl.textContent = '1'; SoundFX.playChargeTick(2); }, 1400),
+        setTimeout(() => { textEl.textContent = 'FIGHT!'; SoundFX.playChargeTick(3); battleState = 'fight'; }, 2100),
+        setTimeout(() => { callEl.classList.add('hidden'); }, 2700)
+    ];
 
     lastFrameTime = performance.now();
     rafId = requestAnimationFrame(battleLoop);
 }
 
-// ==================== ナビゲーション・モーダル ====================
-function guardStoryClear() {
-    if (!isStoryCleared()) {
-        showToast('ストーリー（チュートリアル）を\nクリアすると解放されるよ！');
-        return false;
-    }
-    return true;
-}
-
-document.getElementById('btn-to-story').addEventListener('click', () => startStoryMode());
-document.getElementById('btn-to-solo').addEventListener('click', () => {
-    if (!guardStoryClear()) return;
-    isMultiMode = false;
-    isStoryBattle = false;
-    currentBattleBgKey = null;
-    showScreen('screen-select');
-});
-document.getElementById('btn-to-multi').addEventListener('click', () => {
-    if (!guardStoryClear()) return;
-    showScreen('screen-multi-menu');
-});
-document.getElementById('btn-multi-back').addEventListener('click', () => showScreen('screen-title'));
-
+// ==================== PeerJS マルチプレイ通信 ====================
 function generateRoomCode() {
     return String(Math.floor(10000 + Math.random() * 90000));
 }
 
 function closeMultiConnection() {
-    if (hostConn) {
-        try { hostConn.close(); } catch (e) {}
-        hostConn = null;
-    }
-    guestConns.forEach(c => {
-        try { c.close(); } catch (e) {}
-    });
+    if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+    guestConns.forEach(c => { try { c.close(); } catch (e) {} });
     guestConns = [];
-    if (peer) {
-        try { peer.destroy(); } catch (e) {}
-        peer = null;
-    }
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
     multiChannel = null;
 }
 
@@ -4176,10 +3607,7 @@ function handleMultiMessage(msg, fromConn = null) {
     if (msg.type === 'join' && isRoomHost) {
         let assigned = -1;
         for (let i = 1; i < 4; i++) {
-            if (!multiConnected[i] && !multiRemovedSlots[i]) {
-                assigned = i;
-                break;
-            }
+            if (!multiConnected[i] && !multiRemovedSlots[i]) { assigned = i; break; }
         }
         if (assigned === -1) {
             if (fromConn) {
@@ -4192,8 +3620,7 @@ function handleMultiMessage(msg, fromConn = null) {
         multiReady[assigned] = false;
         multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
         if (fromConn) fromConn._slotIndex = assigned;
-
-        const payload = {
+        multiChannel.postMessage({
             type: 'joined',
             joinerId: msg.joinerId,
             slot: assigned,
@@ -4202,10 +3629,10 @@ function handleMultiMessage(msg, fromConn = null) {
             multiConnected,
             multiRemovedSlots,
             multiProfiles,
+            multiFighterData,
             battlePlayerCount,
             stageKey: selectedStageKey
-        };
-        multiChannel.postMessage(payload);
+        });
         renderSelectScreen();
         showToast(`${assigned + 1}P が参加しました！`);
     } else if (msg.type === 'room-full' && !isRoomHost) {
@@ -4214,14 +3641,15 @@ function handleMultiMessage(msg, fromConn = null) {
         isMultiMode = false;
     } else if (msg.type === 'joined' && !isRoomHost) {
         const isMe = msg.joinerId === window._myJoinerId;
-        if (isMe) {
-            mySlotIndex = msg.slot;
-        }
+        if (isMe) mySlotIndex = msg.slot;
         if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
         if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
         if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
         if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
         if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
+            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
+        }
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
         if (msg.stageKey) selectedStageKey = msg.stageKey;
         if (isMe) {
@@ -4236,15 +3664,19 @@ function handleMultiMessage(msg, fromConn = null) {
         if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
         if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
         if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
+            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
+        }
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
         renderSelectScreen();
     } else if (msg.type === 'pick') {
         if (typeof msg.slot === 'number' && msg.fighterId) {
             selectedSlotIds[msg.slot] = msg.fighterId;
+            if (msg.fighterData && msg.fighterData.id) {
+                multiFighterData[msg.fighterData.id] = msg.fighterData;
+            }
             if (isRoomHost) {
-                guestConns.forEach(c => {
-                    if (c !== fromConn && c.open) c.send(msg);
-                });
+                guestConns.forEach(c => { if (c !== fromConn && c.open) c.send(msg); });
             }
             renderSelectScreen();
         }
@@ -4252,9 +3684,7 @@ function handleMultiMessage(msg, fromConn = null) {
         if (typeof msg.slot === 'number') {
             multiReady[msg.slot] = Boolean(msg.ready);
             if (isRoomHost) {
-                guestConns.forEach(c => {
-                    if (c !== fromConn && c.open) c.send(msg);
-                });
+                guestConns.forEach(c => { if (c !== fromConn && c.open) c.send(msg); });
             }
             renderSelectScreen();
         }
@@ -4271,55 +3701,82 @@ function handleMultiMessage(msg, fromConn = null) {
     } else if (msg.type === 'goto-select') {
         multiReady = [false, false, false, false];
         multiRematchReady = [false, false, false, false];
-        isStoryBattle = false;
         showScreen('screen-select');
     } else if (msg.type === 'start') {
         if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
         if (Array.isArray(msg.resolvedSlotIds)) resolvedSlotIds = [...msg.resolvedSlotIds];
         else resolvedSlotIds = null;
+        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
+            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
+        }
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
         if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
         if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
         isStoryBattle = false;
         currentBattleBgKey = msg.stageKey || null;
-        showScreen('screen-battle');
+        if (!document.getElementById('screen-battle').classList.contains('hidden')) startBattle();
+        else showScreen('screen-battle');
     } else if (msg.type === 'input' && isRoomHost) {
-        if (typeof msg.slot === 'number' && msg.input) {
-            multiInputs[msg.slot] = msg.input;
-        }
-    } else if (msg.type === 'action' && isRoomHost) {
-        if (typeof msg.slot === 'number' && msg.code) {
-            handleRemoteAction(msg.slot, msg.code);
+        const s = msg.slot;
+        if (typeof s === 'number' && s >= 1 && s < 4) {
+            const targetF = fighters.find(f => f.slotIndex === s);
+            if (msg.action === 'jump') triggerJump(targetF);
+            else if (msg.action === 'attack') triggerAttack(targetF, msg.dir);
+            else if (msg.action === 'dash') triggerDash(targetF);
+            else if (msg.action === 'appeal' && targetF) { targetF.appealTimer = 0.8; SoundFX.playAppeal(); }
+            else {
+                multiInputs[s] = { moveDir: msg.moveDir || 0, special: Boolean(msg.special) };
+            }
         }
     } else if (msg.type === 'state' && !isRoomHost) {
-        applyBattleState(msg);
+        if (typeof msg.battleTime === 'number') battleTime = msg.battleTime;
+        if (msg.battleState && battleState !== 'ended') battleState = msg.battleState;
+        if (Array.isArray(msg.fighters)) {
+            msg.fighters.forEach(sf => {
+                const f = fighters.find(x => x.slotIndex === sf.slotIndex);
+                if (f) {
+                    f.x = sf.x; f.y = sf.y; f.vx = sf.vx; f.vy = sf.vy;
+                    f.facing = sf.facing; f.hp = sf.hp;
+                    f.attackAnim = sf.attackAnim; f.attackDir = sf.attackDir;
+                    f.hurtTimer = sf.hurtTimer; f.appealTimer = sf.appealTimer;
+                    f.specialHolding = sf.specialHolding; f.punchBoostLevel = sf.punchBoostLevel;
+                    f.chargeTime = sf.chargeTime;
+                }
+            });
+        }
+        if (Array.isArray(msg.bullets)) bullets = msg.bullets.map(b => ({ ...b, owner: null, dmg: 0, life: 1 }));
+        if (Array.isArray(msg.beams)) beams = msg.beams.map(bm => ({ ...bm }));
     } else if (msg.type === 'end' && !isRoomHost) {
-        const w = fighters.find(f => f.slotIndex === msg.winnerSlot) || p2 || p1;
-        endBattle(w);
-    } else if (msg.type === 'rematch-vote') {
+        const w = msg.winnerSlot >= 0 ? fighters.find(f => f.slotIndex === msg.winnerSlot) : null;
+        endBattle(w || 'draw');
+    } else if (msg.type === 'rematch-vote' && isRoomHost) {
         if (typeof msg.slot === 'number') {
             multiRematchReady[msg.slot] = Boolean(msg.ready);
-            if (isRoomHost) {
-                multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
-                updateRematchButtonUI();
-                if (areAllRematchReady()) {
-                    multiRematchReady = [false, false, false, false];
-                    resolvedSlotIds = selectedSlotIds.map(id =>
-                        id === 'RANDOM'
-                            ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
-                            : id
-                    );
+            if (multiChannel) multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
+            updateRematchButtonUI();
+            if (areAllRematchReady()) {
+                multiRematchReady = [false, false, false, false];
+                resolvedSlotIds = selectedSlotIds.map(id => {
+                    if (id === 'RANDOM') {
+                        const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
+                        if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
+                        return picked.id;
+                    }
+                    return id;
+                });
+                if (multiChannel) {
                     multiChannel.postMessage({
                         type: 'start',
                         selectedSlotIds,
                         resolvedSlotIds,
+                        multiFighterData,
                         battlePlayerCount,
                         multiConnected,
                         multiRemovedSlots,
                         stageKey: currentBattleBgKey
                     });
-                    startBattle();
                 }
+                startBattle();
             }
         }
     } else if (msg.type === 'rematch-sync' && !isRoomHost) {
@@ -4333,22 +3790,11 @@ function handleMultiMessage(msg, fromConn = null) {
 function setupHostPeer(code) {
     closeMultiConnection();
     multiRoomCode = code;
-    if (typeof Peer === 'undefined') {
-        showToast('PeerJSの読み込みに失敗しました');
-        return;
-    }
-
+    if (typeof Peer === 'undefined') { showToast('PeerJSの読み込みに失敗しました'); return; }
     multiChannel = {
-        postMessage(msg) {
-            guestConns.forEach(c => {
-                if (c && c.open) c.send(msg);
-            });
-        },
-        close() {
-            closeMultiConnection();
-        }
+        postMessage(msg) { guestConns.forEach(c => { if (c && c.open) c.send(msg); }); },
+        close() { closeMultiConnection(); }
     };
-
     peer = new Peer(PEER_PREFIX + code);
     peer.on('open', () => {
         showScreen('screen-select');
@@ -4364,24 +3810,14 @@ function setupHostPeer(code) {
                 multiReady[conn._slotIndex] = false;
                 multiProfiles[conn._slotIndex] = null;
                 multiChannel.postMessage({
-                    type: 'sync',
-                    selectedSlotIds,
-                    multiReady,
-                    multiConnected,
-                    multiRemovedSlots,
-                    multiProfiles,
-                    battlePlayerCount
+                    type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount
                 });
                 renderSelectScreen();
             }
         });
     });
     peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-            showToast('同じ部屋コードが使用中です。もう一度お試しください');
-        } else {
-            showToast('通信エラーが発生しました');
-        }
+        showToast(err && err.type === 'unavailable-id' ? '同じ部屋コードが使用中です。もう一度お試しください' : '通信エラーが発生しました');
         closeMultiConnection();
         isMultiMode = false;
     });
@@ -4390,24 +3826,15 @@ function setupHostPeer(code) {
 function setupGuestPeer(code) {
     closeMultiConnection();
     multiRoomCode = code;
-    if (typeof Peer === 'undefined') {
-        showToast('PeerJSの読み込みに失敗しました');
-        return;
-    }
-
+    if (typeof Peer === 'undefined') { showToast('PeerJSの読み込みに失敗しました'); return; }
     let connected = false;
     peer = new Peer();
     peer.on('open', () => {
         hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
         multiChannel = {
-            postMessage(msg) {
-                if (hostConn && hostConn.open) hostConn.send(msg);
-            },
-            close() {
-                closeMultiConnection();
-            }
+            postMessage(msg) { if (hostConn && hostConn.open) hostConn.send(msg); },
+            close() { closeMultiConnection(); }
         };
-
         hostConn.on('open', () => {
             connected = true;
             hostConn.send({
@@ -4438,35 +3865,73 @@ function setupGuestPeer(code) {
     });
 }
 
+// ==================== UI イベントリスナー ====================
+document.getElementById('btn-to-story').addEventListener('click', () => startStoryMode());
+document.getElementById('btn-to-solo').addEventListener('click', () => {
+    isMultiMode = false; isStoryMode = false; isStoryBattle = false;
+    showScreen('screen-select');
+});
+document.getElementById('btn-to-multi').addEventListener('click', () => {
+    showScreen('screen-multi-menu');
+});
+document.getElementById('btn-to-creator').addEventListener('click', () => {
+    showScreen('screen-creator-menu');
+});
+document.getElementById('btn-open-encyclopedia').addEventListener('click', () => {
+    if (!isStoryCleared()) { showToast('まずはストーリーモードをクリアしよう！'); return; }
+    showScreen('screen-encyclopedia');
+});
+document.getElementById('btn-encyc-back-title').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-encyc-detail-back').addEventListener('click', () => showScreen('screen-encyclopedia'));
+
+document.getElementById('btn-multi-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-cmenu-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
+document.getElementById('btn-list-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-creator-back').addEventListener('click', () => {
+    if (storyReturnToPrebattle) { storyReturnToPrebattle = false; openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey); return; }
+    if (storyReturnToStory) { storyReturnToStory = false; isStoryMode = false; showScreen('screen-title'); return; }
+    showScreen('screen-fighter-list');
+});
+document.getElementById('btn-story-back').addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
+document.getElementById('btn-prebattle-back').addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
+document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
+    storyReturnToPrebattle = true; editingFighterId = selectedP1Id; showScreen('screen-creator');
+});
+document.getElementById('btn-prebattle-start').addEventListener('click', () => {
+    isStoryBattle = true; showScreen('screen-battle');
+});
+document.getElementById('btn-credits-title').addEventListener('click', () => {
+    isStoryMode = false; showScreen('screen-title');
+});
+
 document.getElementById('btn-create-room').addEventListener('click', () => {
-    isMultiMode = true;
-    isRoomHost = true;
-    mySlotIndex = 0;
+    isMultiMode = true; isRoomHost = true; mySlotIndex = 0;
     multiReady = [false, false, false, false];
     multiConnected = [true, false, false, false];
     multiRemovedSlots = [false, false, false, false];
     multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
     battlePlayerCount = 4;
-    const code = generateRoomCode();
-    setupHostPeer(code);
+    setupHostPeer(generateRoomCode());
 });
 document.getElementById('btn-open-join-modal').addEventListener('click', () => {
     document.getElementById('input-room-code').value = '';
     document.getElementById('join-room-modal').classList.remove('hidden');
 });
-document.getElementById('btn-join-room-cancel').addEventListener('click', () => {
-    document.getElementById('join-room-modal').classList.add('hidden');
-});
+document.getElementById('btn-join-room-cancel').addEventListener('click', () => document.getElementById('join-room-modal').classList.add('hidden'));
 document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     const code = document.getElementById('input-room-code').value.trim();
-    if (!/^\d{5}$/.test(code)) {
-        showToast('5桁の数字を入力してね！');
-        return;
-    }
+    if (!/^\d{5}$/.test(code)) { showToast('5桁の数字を入力してね！'); return; }
     document.getElementById('join-room-modal').classList.add('hidden');
-    isMultiMode = true;
-    isRoomHost = false;
-    mySlotIndex = 1;
+    isMultiMode = true; isRoomHost = false; mySlotIndex = 1;
     window._myJoinerId = genId();
     multiReady = [false, false, false, false];
     multiConnected = [true, false, false, false];
@@ -4475,95 +3940,11 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     showToast(`部屋 ${code} に接続中…`);
     setupGuestPeer(code);
 });
-document.getElementById('btn-ready-toggle').addEventListener('click', () => {
-    if (!isMultiMode) return;
-    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
-    if (multiChannel) {
-        multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
-    }
-    renderSelectScreen();
-});
 
-document.getElementById('btn-to-creator').addEventListener('click', () => {
-    if (!guardStoryClear()) return;
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    showScreen('screen-creator-menu');
-});
-document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-cmenu-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
-document.getElementById('btn-list-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-open-encyclopedia').addEventListener('click', () => {
-    let encycUnlocked = false;
-    try {
-        encycUnlocked = localStorage.getItem(STORY_CLEARED_KEY) === '1';
-    } catch (e) {}
-    if (!encycUnlocked) {
-        showToast('ストーリーモードをクリアすると解放されるよ！');
-        return;
-    }
-    showScreen('screen-encyclopedia');
-});
-document.getElementById('btn-encyc-back-title').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-encyc-detail-back').addEventListener('click', () => showScreen('screen-encyclopedia'));
 document.getElementById('btn-select-back').addEventListener('click', () => {
-    closeMultiConnection();
-    isMultiMode = false;
+    if (isMultiMode) { closeMultiConnection(); isMultiMode = false; }
     showScreen('screen-title');
 });
-
-document.getElementById('btn-story-back').addEventListener('click', () => {
-    isStoryMode = false;
-    showScreen('screen-title');
-});
-document.getElementById('btn-prebattle-back').addEventListener('click', () => {
-    isStoryMode = false;
-    isStoryBattle = false;
-    showScreen('screen-title');
-});
-document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
-    storyReturnToPrebattle = true;
-    storyReturnToStory = false;
-    editingFighterId = selectedP1Id;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-prebattle-start').addEventListener('click', () => {
-    isStoryBattle = true;
-    showScreen('screen-battle');
-});
-
-document.getElementById('btn-credits-title').addEventListener('click', () => {
-    isStoryMode = false;
-    showScreen('screen-title');
-});
-
-document.getElementById('btn-creator-back').addEventListener('click', () => {
-    if (storyReturnToPrebattle) {
-        storyReturnToPrebattle = false;
-        openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey);
-        return;
-    }
-    if (storyReturnToStory) {
-        storyReturnToStory = false;
-        isStoryMode = false;
-        showScreen('screen-title');
-        return;
-    }
-    showScreen('screen-creator-menu');
-});
-
 document.querySelectorAll('.count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         if (isMultiMode) return;
@@ -4574,60 +3955,98 @@ document.querySelectorAll('.count-btn').forEach(btn => {
                 ? 'count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900'
                 : 'count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400';
         });
-        if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
-        if (isMultiMode && multiChannel) {
-            multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
-        }
         renderSelectScreen();
     });
 });
-
 document.querySelectorAll('.slot-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         if (isMultiMode) return;
-        const idx = Number(btn.dataset.slot);
-        if (idx < battlePlayerCount) {
-            selectingSlot = idx;
-            renderSelectScreen();
-        }
+        selectingSlot = Number(btn.dataset.slot);
+        renderSelectScreen();
     });
 });
-
+document.getElementById('btn-ready-toggle').addEventListener('click', () => {
+    if (!isMultiMode) return;
+    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
+    if (multiChannel) multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
+    renderSelectScreen();
+});
 document.getElementById('btn-start-match').addEventListener('click', () => {
     if (isMultiMode) {
         if (!isRoomHost || !areAllMultiPlayersReady()) return;
-        if (multiChannel) {
-            multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
-        }
+        if (multiChannel) multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
     }
-    isStoryBattle = false;
     showScreen('screen-stage-select');
 });
 
 document.getElementById('btn-stage-back').addEventListener('click', () => {
-    if (isMultiMode && isRoomHost && multiChannel) {
-        multiChannel.postMessage({ type: 'goto-select' });
-    }
+    if (isMultiMode && isRoomHost && multiChannel) multiChannel.postMessage({ type: 'goto-select' });
     showScreen('screen-select');
 });
-
 document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
     if (isMultiMode && !isRoomHost) return;
-    const keysList = Object.keys(STAGE_BG_FILES);
-    const chosenBg = selectedStageKey === 'RANDOM'
-        ? keysList[Math.floor(Math.random() * keysList.length)]
-        : selectedStageKey;
+    const bgKeys = Object.keys(STAGE_BG_FILES);
+    const chosenBg = selectedStageKey === 'RANDOM' ? bgKeys[Math.floor(Math.random() * bgKeys.length)] : selectedStageKey;
     currentBattleBgKey = chosenBg;
     if (isMultiMode && multiChannel) {
-        resolvedSlotIds = selectedSlotIds.map(id =>
-            id === 'RANDOM'
-                ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
-                : id
-        );
+        resolvedSlotIds = selectedSlotIds.map(id => {
+            if (id === 'RANDOM') {
+                const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
+                if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
+                return picked.id;
+            }
+            const f = resolveMultiFighter(id);
+            if (f && !f.isDefault) multiFighterData[f.id] = f;
+            return id;
+        });
         multiChannel.postMessage({
             type: 'start',
             selectedSlotIds,
             resolvedSlotIds,
+            multiFighterData,
+            battlePlayerCount,
+            multiConnected,
+            multiRemovedSlots,
+            stageKey: chosenBg
+        });
+    }
+    isStoryBattle = false;
+    showScreen('screen-battle');
+});
+document.getElementById('btn-create-room').addEventListener('click', () => {
+    isMultiMode = true; isRoomHost = true; mySlotIndex = 0;
+    multiReady = [false, false, false, false];
+    multiConnected = [true, false, false, false];
+    multiRemovedSlots = [false, false, false, false];
+    multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
+    selectedSlotIds.forEach(id => {
+        const f = fighterRoster.find(item => item.id === id);
+        if (f && !f.isDefault) multiFighterData[f.id] = f;
+    });
+    battlePlayerCount = 4;
+    setupHostPeer(generateRoomCode());
+});
+document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
+    if (isMultiMode && !isRoomHost) return;
+    const bgKeys = Object.keys(STAGE_BG_FILES);
+    const chosenBg = selectedStageKey === 'RANDOM' ? bgKeys[Math.floor(Math.random() * bgKeys.length)] : selectedStageKey;
+    currentBattleBgKey = chosenBg;
+    if (isMultiMode && multiChannel) {
+        resolvedSlotIds = selectedSlotIds.map(id => {
+            if (id === 'RANDOM') {
+                const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
+                if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
+                return picked.id;
+            }
+            const f = resolveMultiFighter(id);
+            if (f && !f.isDefault) multiFighterData[f.id] = f;
+            return id;
+        });
+        multiChannel.postMessage({
+            type: 'start',
+            selectedSlotIds,
+            resolvedSlotIds,
+            multiFighterData,
             battlePlayerCount,
             multiConnected,
             multiRemovedSlots,
@@ -4638,6 +4057,19 @@ document.getElementById('btn-stage-start-battle').addEventListener('click', () =
     showScreen('screen-battle');
 });
 
+document.getElementById('btn-result-select').addEventListener('click', () => {
+    if (isStoryBattle) { isStoryBattle = false; showScreen('screen-story'); advanceStory(); return; }
+    if (isMultiMode && isRoomHost && multiChannel) {
+        multiReady = [false, false, false, false];
+        multiRematchReady = [false, false, false, false];
+        multiChannel.postMessage({ type: 'goto-select' });
+    }
+    showScreen('screen-select');
+});
+document.getElementById('btn-result-title').addEventListener('click', () => {
+    isStoryBattle = false;
+    showScreen('screen-battle');
+});
 document.getElementById('btn-rematch').addEventListener('click', () => {
     if (isMultiMode && !isStoryBattle) {
         multiRematchReady[mySlotIndex] = !multiRematchReady[mySlotIndex];
@@ -4646,16 +4078,20 @@ document.getElementById('btn-rematch').addEventListener('click', () => {
             updateRematchButtonUI();
             if (areAllRematchReady()) {
                 multiRematchReady = [false, false, false, false];
-                resolvedSlotIds = selectedSlotIds.map(id =>
-                    id === 'RANDOM'
-                        ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
-                        : id
-                );
+                resolvedSlotIds = selectedSlotIds.map(id => {
+                    if (id === 'RANDOM') {
+                        const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
+                        if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
+                        return picked.id;
+                    }
+                    return id;
+                });
                 if (multiChannel) {
                     multiChannel.postMessage({
                         type: 'start',
                         selectedSlotIds,
                         resolvedSlotIds,
+                        multiFighterData,
                         battlePlayerCount,
                         multiConnected,
                         multiRemovedSlots,
@@ -4665,266 +4101,178 @@ document.getElementById('btn-rematch').addEventListener('click', () => {
                 startBattle();
             }
         } else {
-            if (multiChannel) {
-                multiChannel.postMessage({ type: 'rematch-vote', slot: mySlotIndex, ready: multiRematchReady[mySlotIndex] });
-            }
+            if (multiChannel) multiChannel.postMessage({ type: 'rematch-vote', slot: mySlotIndex, ready: multiRematchReady[mySlotIndex] });
             updateRematchButtonUI();
         }
         return;
     }
     startBattle();
 });
-document.getElementById('btn-result-select').addEventListener('click', () => {
-    if (isStoryBattle) {
-        isStoryBattle = false;
-        showScreen('screen-story');
-        advanceStory();
-        return;
-    }
-    if (isMultiMode) {
-        if (!isRoomHost) return;
-        multiReady = [false, false, false, false];
-        multiRematchReady = [false, false, false, false];
-        if (multiChannel) multiChannel.postMessage({ type: 'goto-select' });
-    }
-    showScreen('screen-select');
-});
-document.getElementById('btn-result-title').addEventListener('click', () => {
-    isStoryMode = false;
-    isStoryBattle = false;
-    showScreen('screen-title');
-});
 
+// 削除確認モーダル
 document.getElementById('btn-delete-cancel').addEventListener('click', () => {
-    pendingDeleteId = null;
-    document.getElementById('delete-confirm-modal').classList.add('hidden');
+    pendingDeleteId = null; document.getElementById('delete-confirm-modal').classList.add('hidden');
 });
 document.getElementById('btn-delete-ok').addEventListener('click', () => {
     if (pendingDeleteId) {
         fighterRoster = fighterRoster.filter(f => f.id !== pendingDeleteId);
-        if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
         saveRoster(fighterRoster);
+        if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
+        pendingDeleteId = null;
         renderFighterList();
         showToast('ファイターを削除しました');
     }
-    pendingDeleteId = null;
     document.getElementById('delete-confirm-modal').classList.add('hidden');
 });
 
-// ==================== 実績解除モーダル・実績一覧モーダル ====================
-document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
-    document.getElementById('story-unlock-modal').classList.add('hidden');
-});
-
-function openAchievementsModal() {
-    const listEl = document.getElementById('achievements-list');
-    const detailPanel = document.getElementById('ach-detail-panel');
-    listEl.innerHTML = '';
-    if (detailPanel) detailPanel.classList.add('hidden');
+// 実績一覧モーダル
+function renderAchievementsModal() {
     const entries = Object.entries(TITLE_UNLOCKS);
     const doneCount = entries.filter(([k]) => playerProfile.unlockedKeys.includes(k)).length;
     document.getElementById('ach-count-done').textContent = doneCount;
     document.getElementById('ach-count-total').textContent = entries.length;
-    document.getElementById('ach-progress-bar').style.width = `${Math.round((doneCount / entries.length) * 100)}%`;
+    document.getElementById('ach-progress-bar').style.width = `${entries.length ? (doneCount / entries.length) * 100 : 0}%`;
+
+    const listEl = document.getElementById('achievements-list');
+    listEl.innerHTML = '';
+    document.getElementById('ach-detail-panel').classList.add('hidden');
 
     entries.forEach(([key, info]) => {
         const unlocked = playerProfile.unlockedKeys.includes(key);
-        const isSecret = Boolean(info.secret) && !unlocked;
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `text-left w-full rounded-2xl border-2 p-2.5 flex items-center gap-2.5 transition hover:scale-[1.01] ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-90'}`;
-        card.innerHTML = `
-            <div class="text-xl leading-none shrink-0">${unlocked ? '🏆' : (isSecret ? '❓' : '🔒')}</div>
-            <div class="min-w-0 flex-1">
-                <div class="text-xs font-black text-slate-900 truncate">${info.name}</div>
-                <div class="text-[10px] font-bold mt-0.5 ${unlocked ? 'text-emerald-700' : 'text-slate-500'}">
-                    ${unlocked ? '達成済み（クリックで詳細）' : (isSecret ? '隠し実績（クリックでヒント）' : '未達成（クリックで条件）')}
-                </div>
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `text-left p-2.5 rounded-xl border-2 transition ${unlocked ? 'bg-emerald-50 border-emerald-500 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`;
+        btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-xs text-slate-900 truncate">${unlocked ? '✅' : (info.secret ? '🔒' : '⬜')} ${info.name}</span>
+                ${info.secret ? '<span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 shrink-0">隠し</span>' : ''}
             </div>
         `;
-        card.addEventListener('click', () => {
-            if (!detailPanel) return;
+        btn.addEventListener('click', () => {
+            document.getElementById('ach-detail-panel').classList.remove('hidden');
             document.getElementById('ach-detail-title').textContent = info.name;
-            const statusEl = document.getElementById('ach-detail-status');
-            if (unlocked) {
-                statusEl.textContent = '達成済み';
-                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-white shrink-0';
-                document.getElementById('ach-detail-text').textContent = `条件：${info.desc}`;
-                document.getElementById('ach-detail-reward').textContent = `獲得した二つ名：「${info.u}　${info.l}」`;
-                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-emerald-700';
-            } else if (isSecret) {
-                statusEl.textContent = '隠し実績';
-                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 shrink-0';
-                document.getElementById('ach-detail-text').textContent = `ヒント：${info.hint}`;
-                document.getElementById('ach-detail-reward').textContent = '獲得する二つ名：？？？　？？？';
-                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-slate-500';
-            } else {
-                statusEl.textContent = '未達成';
-                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-300 text-slate-800 shrink-0';
-                document.getElementById('ach-detail-text').textContent = `条件：${info.desc}`;
-                document.getElementById('ach-detail-reward').textContent = '獲得する二つ名：？？？　？？？';
-                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-slate-500';
-            }
-            detailPanel.classList.remove('hidden');
+            const st = document.getElementById('ach-detail-status');
+            st.textContent = unlocked ? '達成済み' : '未達成';
+            st.className = `text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}`;
+            document.getElementById('ach-detail-text').textContent = (info.secret && !unlocked) ? `ヒント：${info.hint}` : `条件：${info.desc}`;
+            document.getElementById('ach-detail-reward').textContent = unlocked ? `獲得二つ名：「${info.u}　${info.l}」` : '獲得二つ名：？？？';
         });
-        listEl.appendChild(card);
+        listEl.appendChild(btn);
     });
-    document.getElementById('achievements-modal').classList.remove('hidden');
 }
 
-document.getElementById('btn-open-achievements').addEventListener('click', openAchievementsModal);
-document.getElementById('btn-close-achievements').addEventListener('click', () => {
-    document.getElementById('achievements-modal').classList.add('hidden');
+document.getElementById('btn-open-achievements').addEventListener('click', () => {
+    renderAchievementsModal();
+    document.getElementById('achievements-modal').classList.remove('hidden');
 });
+document.getElementById('btn-close-achievements').addEventListener('click', () => document.getElementById('achievements-modal').classList.add('hidden'));
+document.getElementById('btn-story-unlock-ok').addEventListener('click', () => document.getElementById('story-unlock-modal').classList.add('hidden'));
 
-// ==================== 設定モーダル（BGM音量・実績削除） ====================
-const settingsModal = document.getElementById('settings-modal');
+// 設定モーダル
 const bgmSlider = document.getElementById('slider-bgm-volume');
 const bgmLabel = document.getElementById('bgm-volume-label');
-const resetAchModal1 = document.getElementById('reset-ach-modal-1');
-const resetAchModal2 = document.getElementById('reset-ach-modal-2');
-
-document.getElementById('btn-open-settings').addEventListener('click', () => {
-    const pct = Math.round(BGM.volume * 100);
-    bgmSlider.value = pct;
-    bgmLabel.textContent = `${pct}%`;
-    settingsModal.classList.remove('hidden');
-});
-document.getElementById('btn-close-settings').addEventListener('click', () => {
-    settingsModal.classList.add('hidden');
-});
+bgmSlider.value = Math.round(BGM.volume * 100);
+bgmLabel.textContent = `${bgmSlider.value}%`;
 bgmSlider.addEventListener('input', () => {
-    const pct = Number(bgmSlider.value);
-    bgmLabel.textContent = `${pct}%`;
-    BGM.setVolume(pct / 100);
+    bgmLabel.textContent = `${bgmSlider.value}%`;
+    BGM.setVolume(Number(bgmSlider.value) / 100);
 });
-
-// 実績全削除（2段階確認）
+document.getElementById('btn-open-settings').addEventListener('click', () => document.getElementById('settings-modal').classList.remove('hidden'));
+document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('settings-modal').classList.add('hidden'));
 document.getElementById('btn-open-reset-ach-1').addEventListener('click', () => {
-    resetAchModal1.classList.remove('hidden');
+    document.getElementById('settings-modal').classList.add('hidden');
+    document.getElementById('reset-ach-modal-1').classList.remove('hidden');
 });
-document.getElementById('btn-reset-ach-1-cancel').addEventListener('click', () => {
-    resetAchModal1.classList.add('hidden');
-});
+document.getElementById('btn-reset-ach-1-cancel').addEventListener('click', () => document.getElementById('reset-ach-modal-1').classList.add('hidden'));
 document.getElementById('btn-reset-ach-1-next').addEventListener('click', () => {
-    resetAchModal1.classList.add('hidden');
-    resetAchModal2.classList.remove('hidden');
+    document.getElementById('reset-ach-modal-1').classList.add('hidden');
+    document.getElementById('reset-ach-modal-2').classList.remove('hidden');
 });
-document.getElementById('btn-reset-ach-2-cancel').addEventListener('click', () => {
-    resetAchModal2.classList.add('hidden');
-});
+document.getElementById('btn-reset-ach-2-cancel').addEventListener('click', () => document.getElementById('reset-ach-modal-2').classList.add('hidden'));
 document.getElementById('btn-reset-ach-2-ok').addEventListener('click', () => {
-    playerProfile.unlockedKeys = [];
     playerProfile.unlockedUppers = [...INITIAL_UPPERS];
     playerProfile.unlockedLowers = [...INITIAL_LOWERS];
+    playerProfile.unlockedKeys = [];
     playerProfile.createdTypes = [];
-    if (!INITIAL_UPPERS.includes(playerProfile.upper)) playerProfile.upper = INITIAL_UPPERS[0];
-    if (!INITIAL_LOWERS.includes(playerProfile.lower)) playerProfile.lower = INITIAL_LOWERS[0];
+    playerProfile.upper = INITIAL_UPPERS[0];
+    playerProfile.lower = INITIAL_LOWERS[0];
     saveProfile();
-    pendingStoryUnlocks = [];
-    pendingGeneralUnlocks = [];
-    resetAchModal2.classList.add('hidden');
-    settingsModal.classList.add('hidden');
-    showToast('実績と獲得した二つ名をすべて削除しました');
+    document.getElementById('reset-ach-modal-2').classList.add('hidden');
+    showToast('実績と二つ名をすべて削除しました');
 });
 
-// ==================== プロフィール編集モーダル（二つ名ピッカー） ====================
-const profileModal = document.getElementById('profile-modal');
-let draftUpper = playerProfile.upper;
-let draftLower = playerProfile.lower;
-let activePickerMode = null;
+// プロフィールモーダル
+let tempUpper = playerProfile.upper;
+let tempLower = playerProfile.lower;
+let pickerTarget = 'upper';
 
-function updateProfilePreview() {
+function updateProfilePreviewUI() {
     const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    document.getElementById('profile-preview-title').textContent = `${draftUpper} ${draftLower}`;
+    document.getElementById('profile-preview-title').textContent = `${tempUpper} ${tempLower}`;
     document.getElementById('profile-preview-name').textContent = nick;
-    document.getElementById('label-title-upper').textContent = draftUpper;
-    document.getElementById('label-title-lower').textContent = draftLower;
+    document.getElementById('label-title-upper').textContent = tempUpper;
+    document.getElementById('label-title-lower').textContent = tempLower;
+    document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
+    document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
 }
 
-function openTitlePicker(mode) {
-    activePickerMode = mode;
-    const panel = document.getElementById('title-picker-panel');
-    const heading = document.getElementById('title-picker-heading');
+function openTitlePicker(target) {
+    pickerTarget = target;
+    document.getElementById('title-picker-heading').textContent = target === 'upper' ? '上の句を選択' : '下の句を選択';
     const grid = document.getElementById('title-picker-grid');
-    const list = mode === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
-    const currentVal = mode === 'upper' ? draftUpper : draftLower;
-
-    heading.textContent = mode === 'upper' ? `上の句を選択（${list.length}個）` : `下の句を選択（${list.length}個）`;
     grid.innerHTML = '';
-
-    list.forEach(text => {
-        const btn = document.createElement('button');
-        const isSelected = text === currentVal;
-        btn.type = 'button';
-        btn.className = isSelected
-            ? 'px-2 py-1.5 rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900 font-black text-xs truncate shadow-sm'
-            : 'px-2 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-amber-50 text-slate-800 font-bold text-xs truncate transition';
-        btn.textContent = text;
-        btn.addEventListener('click', () => {
-            if (mode === 'upper') draftUpper = text;
-            else draftLower = text;
-            updateProfilePreview();
-            panel.classList.add('hidden');
-            activePickerMode = null;
+    const list = target === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
+    list.forEach(item => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const active = (target === 'upper' ? tempUpper : tempLower) === item;
+        b.className = `px-2 py-1.5 rounded-xl border-2 text-xs font-black truncate ${active ? 'bg-amber-400 border-slate-900 text-slate-900' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'}`;
+        b.textContent = item;
+        b.addEventListener('click', () => {
+            if (target === 'upper') tempUpper = item;
+            else tempLower = item;
+            updateProfilePreviewUI();
+            document.getElementById('title-picker-panel').classList.add('hidden');
         });
-        grid.appendChild(btn);
+        grid.appendChild(b);
     });
-
-    panel.classList.remove('hidden');
+    document.getElementById('title-picker-panel').classList.remove('hidden');
 }
 
 document.getElementById('btn-open-profile').addEventListener('click', () => {
-    draftUpper = playerProfile.unlockedUppers.includes(playerProfile.upper) ? playerProfile.upper : INITIAL_UPPERS[0];
-    draftLower = playerProfile.unlockedLowers.includes(playerProfile.lower) ? playerProfile.lower : INITIAL_LOWERS[0];
+    tempUpper = playerProfile.upper;
+    tempLower = playerProfile.lower;
     document.getElementById('input-profile-nickname').value = playerProfile.nickname;
-    document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
-    document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
     document.getElementById('title-picker-panel').classList.add('hidden');
-    activePickerMode = null;
-    updateProfilePreview();
-    profileModal.classList.remove('hidden');
+    updateProfilePreviewUI();
+    document.getElementById('profile-modal').classList.remove('hidden');
 });
-document.getElementById('btn-close-profile').addEventListener('click', () => {
-    profileModal.classList.add('hidden');
-});
-document.getElementById('btn-pick-upper').addEventListener('click', () => {
-    if (activePickerMode === 'upper') {
-        document.getElementById('title-picker-panel').classList.add('hidden');
-        activePickerMode = null;
-    } else {
-        openTitlePicker('upper');
-    }
-});
-document.getElementById('btn-pick-lower').addEventListener('click', () => {
-    if (activePickerMode === 'lower') {
-        document.getElementById('title-picker-panel').classList.add('hidden');
-        activePickerMode = null;
-    } else {
-        openTitlePicker('lower');
-    }
-});
-document.getElementById('btn-close-title-picker').addEventListener('click', () => {
-    document.getElementById('title-picker-panel').classList.add('hidden');
-    activePickerMode = null;
-});
-document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreview);
+document.getElementById('btn-close-profile').addEventListener('click', () => document.getElementById('profile-modal').classList.add('hidden'));
+document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreviewUI);
+document.getElementById('btn-pick-upper').addEventListener('click', () => openTitlePicker('upper'));
+document.getElementById('btn-pick-lower').addEventListener('click', () => openTitlePicker('lower'));
+document.getElementById('btn-close-title-picker').addEventListener('click', () => document.getElementById('title-picker-panel').classList.add('hidden'));
 document.getElementById('btn-save-profile').addEventListener('click', () => {
-    playerProfile.nickname = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    playerProfile.upper = draftUpper;
-    playerProfile.lower = draftLower;
+    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
+    playerProfile.nickname = nick;
+    playerProfile.upper = tempUpper;
+    playerProfile.lower = tempLower;
     saveProfile();
-    profileModal.classList.add('hidden');
+    document.getElementById('profile-modal').classList.add('hidden');
     showToast('プロフィールを保存しました！');
-    checkNicknameTitle(playerProfile.nickname);
+    checkNicknameTitle(nick);
 });
 
+// ==================== 起動時プリロード ====================
 window.addEventListener('resize', () => {
     if (!document.getElementById('screen-battle').classList.contains('hidden')) resizeBattleCanvas();
 });
 
-// 初期表示（全画像をローディング画面で読み込んでからタイトルへ）
-runInitialPreload();
+window.onload = () => {
+    preloadAllAssets(() => {
+        showScreen('screen-title');
+    });
+};
 </script>
 </body>
 </html>
