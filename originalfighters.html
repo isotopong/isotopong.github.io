@@ -1795,118 +1795,535 @@ function showScreen(screenId) {
     } else {
         BGM.play('menu');
     }
+    if (screenId === 'screen-title') updateTitleLockUI();
+    if (screenId === 'screen-encyclopedia') renderEncyclopedia();
     if (screenId === 'screen-fighter-list') renderFighterList();
+    if (screenId === 'screen-select') renderSelectScreen();
+    if (screenId === 'screen-stage-select') renderStageSelectScreen();
+    if (screenId === 'screen-creator') initCreatorScreen();
 }
 
+// ==================== 背景読み込み ====================
+function loadStageBgImage(key, onLoad) {
+    if (!key) return;
+    if (stageBgCache[key]) {
+        if (onLoad) onLoad(stageBgCache[key]);
+        return;
+    }
+    if (stageBgLoading[key]) {
+        if (onLoad) stageBgLoading[key].push(onLoad);
+        return;
+    }
+    const baseName = STAGE_BG_FILES[key];
+    if (!baseName) return;
+    stageBgLoading[key] = onLoad ? [onLoad] : [];
+    const exts = ['.PNG', '.png', '.jpg', '.jpeg'];
+    let idx = 0;
+    const tryNext = () => {
+        if (idx >= exts.length) { delete stageBgLoading[key]; return; }
+        const img = new Image();
+        img.onload = () => {
+            stageBgCache[key] = img;
+            const cbs = stageBgLoading[key] || [];
+            delete stageBgLoading[key];
+            cbs.forEach(cb => cb(img));
+        };
+        img.onerror = () => { idx++; tryNext(); };
+        img.src = encodeURI(baseName + exts[idx]);
+    };
+    tryNext();
+}
+
+function applyStoryBackground(key) {
+    const layerA = document.getElementById('story-bg-a');
+    const layerB = document.getElementById('story-bg-b');
+    if (!layerA || !layerB) return;
+    if (currentStoryBgKey === key) return;
+    currentStoryBgKey = key;
+    const swapTo = (bgValue) => {
+        layerA.style.backgroundImage = bgValue;
+        layerA.style.opacity = '1';
+        layerB.style.opacity = '0';
+    };
+    if (stageBgCache[key]) {
+        swapTo(`url("${stageBgCache[key].src}")`);
+        return;
+    }
+    swapTo(STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan);
+    loadStageBgImage(key, (img) => {
+        if (currentStoryBgKey === key) swapTo(`url("${img.src}")`);
+    });
+}
+
+// ==================== キャラクター図鑑 ====================
+function renderEncyclopedia() {
+    const grid = document.getElementById('encyclopedia-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    fighterRoster.filter(f => f.isDefault).forEach(f => {
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'btn-arcade bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 hover:bg-amber-50 transition';
+        card.innerHTML = `
+            <div class="w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-arcade text-base text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
+        card.addEventListener('click', () => openEncyclopediaDetail(f));
+        grid.appendChild(card);
+    });
+}
+
+function openEncyclopediaDetail(f) {
+    const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+    const encyc = FIGHTER_ENCYCLOPEDIA[f.id];
+    document.getElementById('encyc-detail-name').textContent = f.name;
+    const typeEl = document.getElementById('encyc-detail-type');
+    typeEl.textContent = `${tInfo.label}タイプ`;
+    typeEl.className = `text-xs font-black px-3 py-1 rounded-full shrink-0 ${tInfo.badge}`;
+    document.getElementById('encyc-detail-desc').textContent = encyc ? encyc.text : (FIGHTER_LORE[f.id] || tInfo.desc);
+    document.getElementById('encyc-stat-hp').textContent = f.hp;
+    document.getElementById('encyc-stat-atk').textContent = f.atk;
+    document.getElementById('encyc-stat-spd').textContent = f.spd || 100;
+    const normalImg = document.getElementById('encyc-detail-img-normal');
+    normalImg.onerror = () => { normalImg.onerror = null; normalImg.src = getFallbackFighterImage(f); };
+    normalImg.src = f.image;
+    const appealImg = document.getElementById('encyc-detail-img-appeal');
+    appealImg.onerror = () => { appealImg.onerror = null; appealImg.src = normalImg.src; };
+    appealImg.src = f.appealImage || f.image;
+    showScreen('screen-encyclopedia-detail');
+}
+
+// ==================== キャラ選択・ステージ選択 ====================
+function getSlotColors(idx) {
+    return [
+        { btn: 'bg-red-600 text-white border-2 border-slate-900', badge: 'bg-red-600 text-white', card: 'from-red-500 to-rose-700', text: 'text-red-700' },
+        { btn: 'bg-blue-600 text-white border-2 border-slate-900', badge: 'bg-blue-600 text-white', card: 'from-blue-500 to-sky-700', text: 'text-blue-700' },
+        { btn: 'bg-emerald-600 text-white border-2 border-slate-900', badge: 'bg-emerald-600 text-white', card: 'from-emerald-500 to-teal-700', text: 'text-emerald-700' },
+        { btn: 'bg-amber-500 text-slate-900 border-2 border-slate-900', badge: 'bg-amber-500 text-slate-900', card: 'from-amber-400 to-orange-600', text: 'text-amber-700' }
+    ][idx] || { btn: 'bg-red-600 text-white border-2 border-slate-900', badge: 'bg-red-600 text-white', card: 'from-red-500 to-rose-700', text: 'text-red-700' };
+}
+
+function getSlotLabel(idx) {
+    if (isMultiMode) return idx === 0 ? '1P (HOST)' : (multiConnected[idx] ? `${idx + 1}P` : `CPU${idx}`);
+    return idx === 0 ? '1P' : `CPU${idx}`;
+}
+
+function renderSelectScreen() {
+    if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
+    document.getElementById('multi-room-badge')?.classList.toggle('hidden', !isMultiMode);
+    document.getElementById('solo-count-bar')?.classList.toggle('hidden', isMultiMode);
+    document.getElementById('btn-ready-toggle')?.classList.toggle('hidden', !isMultiMode);
+    if (isMultiMode) {
+        const codeEl = document.getElementById('multi-room-code-text');
+        if (codeEl) codeEl.textContent = multiRoomCode || '-----';
+    }
+
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+        const idx = Number(btn.dataset.slot);
+        const wClass = idx === 0 ? 'w-[78px]' : 'w-[68px]';
+        if (idx >= battlePlayerCount) {
+            btn.className = `slot-btn invisible pointer-events-none ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
+            return;
+        }
+        const label = getSlotLabel(idx);
+        const activeIdx = isMultiMode ? mySlotIndex : selectingSlot;
+        btn.className = activeIdx === idx
+            ? `slot-btn ${wClass} px-1.5 py-1 rounded-lg ${getSlotColors(idx).btn} whitespace-nowrap`
+            : `slot-btn ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
+        btn.textContent = label;
+    });
+
+    const grid = document.getElementById('select-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const randCard = document.createElement('button');
+    randCard.type = 'button';
+    randCard.className = 'relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center justify-center gap-1 transition hover:scale-[1.03]';
+    randCard.innerHTML = `
+        <div class="w-full h-20 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div>
+        <div class="font-black text-xs text-slate-900">おまかせ</div>
+        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900 border border-slate-600">RANDOM</span>
+    `;
+    randCard.addEventListener('click', () => {
+        const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+        selectedSlotIds[targetSlot] = 'RANDOM';
+        if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
+        renderSelectScreen();
+    });
+    grid.appendChild(randCard);
+
+    fighterRoster.forEach(f => {
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const badges = [];
+        for (let s = 0; s < battlePlayerCount; s++) {
+            if (selectedSlotIds[s] === f.id) badges.push(`<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${getSlotColors(s).badge}">${getSlotLabel(s)}</span>`);
+        }
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `relative bg-white border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center gap-1 transition hover:scale-[1.03] ${selectedSlotIds[0] === f.id ? 'select-card-active-p1' : ''} ${selectedSlotIds[1] === f.id ? 'select-card-active-p2' : ''}`;
+        card.innerHTML = `
+            <div class="absolute top-1 left-1 flex gap-0.5 flex-wrap">${badges.join('')}</div>
+            <div class="w-full h-20 bg-checker rounded-xl border border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-black text-xs text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
+        card.addEventListener('click', () => {
+            const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+            selectedSlotIds[targetSlot] = f.id;
+            if (targetSlot === 0) { selectedP1Id = f.id; playerData = f; }
+            if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
+            renderSelectScreen();
+        });
+        grid.appendChild(card);
+    });
+
+    const panel = document.getElementById('selected-slots-panel');
+    if (!panel) return;
+    panel.className = `flex-1 grid gap-2 ${battlePlayerCount === 4 ? 'grid-cols-4' : 'grid-cols-2'}`;
+    panel.innerHTML = '';
+    for (let s = 0; s < battlePlayerCount; s++) {
+        const col = getSlotColors(s);
+        const slotVal = selectedSlotIds[s];
+        const isRandom = slotVal === 'RANDOM';
+        const fData = isRandom ? null : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
+        const box = document.createElement('button');
+        box.type = 'button';
+        box.className = `bg-gradient-to-br ${col.card} rounded-2xl border-4 ${selectingSlot === s ? 'border-amber-300' : 'border-white'} p-2 flex items-center gap-2 text-white shadow-lg text-left min-w-0`;
+        box.innerHTML = `
+            <div class="${battlePlayerCount === 4 ? 'w-14 h-14' : 'w-20 h-20'} bg-checker rounded-xl border-2 border-white flex-shrink-0 overflow-hidden flex items-center justify-center">
+                ${isRandom ? '<span class="font-arcade text-3xl text-slate-900">？</span>' : `<img src="${fData.image}" class="w-full h-full object-contain">`}
+            </div>
+            <div class="min-w-0 flex-1">
+                <span class="text-[10px] font-black bg-white ${col.text} inline-block px-1.5 py-0.5 rounded-full">${getSlotLabel(s)}</span>
+                <div class="font-arcade ${battlePlayerCount === 4 ? 'text-xs' : 'text-lg'} truncate">${isRandom ? 'おまかせ' : fData.name}</div>
+            </div>
+        `;
+        const bImg = box.querySelector('img');
+        if (bImg && fData) bImg.onerror = () => { bImg.onerror = null; bImg.src = getFallbackFighterImage(fData); };
+        box.addEventListener('click', () => { if (!isMultiMode) { selectingSlot = s; renderSelectScreen(); } });
+        panel.appendChild(box);
+    }
+}
+
+let stageCardsBuilt = false;
+function renderStageSelectScreen() {
+    const grid = document.getElementById('stage-select-grid');
+    if (!grid) return;
+    if (!stageCardsBuilt) {
+        stageCardsBuilt = true;
+        grid.innerHTML = '';
+        const randCard = document.createElement('button');
+        randCard.type = 'button';
+        randCard.dataset.stageKey = 'RANDOM';
+        randCard.className = 'stage-card relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 rounded-2xl p-2 flex flex-col items-center justify-center gap-1.5 transition border-slate-800';
+        randCard.innerHTML = `<div class="w-full h-24 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div><div class="font-black text-xs text-slate-900">おまかせ</div>`;
+        randCard.addEventListener('click', () => { selectedStageKey = 'RANDOM'; renderStageSelectScreen(); });
+        grid.appendChild(randCard);
+
+        Object.entries(STAGE_BG_FILES).forEach(([key, label]) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.dataset.stageKey = key;
+            card.className = 'stage-card relative bg-white border-4 rounded-2xl p-2 flex flex-col items-center gap-1.5 transition border-slate-800';
+            card.innerHTML = `<div class="w-full h-24 rounded-xl border border-slate-300 bg-cover bg-center" style="background-image: ${STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan};"></div><div class="font-black text-xs text-slate-900 truncate w-full text-center">${label}</div>`;
+            const thumb = card.querySelector('div');
+            loadStageBgImage(key, (img) => { thumb.style.backgroundImage = `url("${img.src}")`; });
+            card.addEventListener('click', () => { selectedStageKey = key; renderStageSelectScreen(); });
+            grid.appendChild(card);
+        });
+    }
+    const nameEl = document.getElementById('selected-stage-name');
+    const thumbEl = document.getElementById('selected-stage-thumb');
+    if (selectedStageKey === 'RANDOM') {
+        if (nameEl) nameEl.textContent = 'おまかせ（ランダム）';
+        if (thumbEl) { thumbEl.style.backgroundImage = 'none'; thumbEl.textContent = '？'; }
+    } else {
+        if (nameEl) nameEl.textContent = STAGE_BG_FILES[selectedStageKey] || selectedStageKey;
+        if (thumbEl) {
+            thumbEl.textContent = '';
+            thumbEl.style.backgroundImage = stageBgCache[selectedStageKey]
+                ? `url("${stageBgCache[selectedStageKey].src}")`
+                : (STORY_BG_STYLES[selectedStageKey] || STORY_BG_STYLES.daneyan);
+        }
+    }
+}
+
+// ==================== ストーリーモード ====================
+function startStoryMode() {
+    isStoryMode = true;
+    isStoryBattle = false;
+    isMultiMode = false;
+    storyStep = 0;
+    storyQueue = [
+        { type: 'prologue' },
+        { type: 'bg', key: 'morgana', chapter: '～はじまり～' },
+        { type: 'line', s: 'm', t: '大変よ！古文書に描かれていた化物たちが逃げ出してしまったの！' },
+        { type: 'line', s: 'm', t: 'まずは「たねがえる平原」に行って、だねやんを止めてちょうだい！' },
+        { type: 'bg', key: 'daneyan', chapter: '～たねがえる平原～' },
+        { type: 'line', s: 'da', t: 'けろけろ！営業妨害すんなぴ！' },
+        { type: 'battle', enemyId: 'default_daneyan', bgKey: 'daneyan' },
+        { type: 'credits' }
+    ];
+    showScreen('screen-story');
+    advanceStory();
+}
+
+function advanceStory() {
+    if (storyStep >= storyQueue.length) {
+        isStoryMode = false;
+        showScreen('screen-title');
+        return;
+    }
+    const item = storyQueue[storyStep++];
+    const prologue = document.getElementById('story-prologue-overlay');
+    if (item.type === 'prologue') {
+        BGM.play('serious');
+        prologue?.classList.remove('hidden');
+        return;
+    }
+    prologue?.classList.add('hidden');
+    if (item.type === 'bg') {
+        applyStoryBackground(item.key);
+        BGM.play('story');
+        const badge = document.getElementById('story-chapter-badge');
+        if (badge && item.chapter) { badge.textContent = item.chapter; badge.classList.remove('hidden'); }
+        advanceStory();
+        return;
+    }
+    if (item.type === 'line') {
+        const sp = STORY_SPEAKERS[item.s] || STORY_SPEAKERS.sys;
+        document.getElementById('story-speaker').textContent = sp.label;
+        document.getElementById('story-text').textContent = item.t;
+        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+        const pImg = document.getElementById('story-player-sprite');
+        if (pImg) { pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); }; pImg.src = pData.image; }
+        const eImg = document.getElementById('story-enemy-sprite');
+        if (eImg) {
+            if (sp.id) {
+                const eData = fighterRoster.find(f => f.id === sp.id);
+                if (eData) {
+                    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(eData); };
+                    eImg.src = eData.image;
+                    eImg.classList.remove('hidden');
+                }
+            } else {
+                eImg.classList.add('hidden');
+            }
+        }
+        return;
+    }
+    if (item.type === 'battle') {
+        openStoryPrebattle(item.enemyId, item.bgKey);
+        return;
+    }
+    if (item.type === 'credits') {
+        showScreen('screen-credits');
+        const cEl = document.getElementById('credits-content');
+        cEl?.classList.remove('credits-roll', 'hidden');
+        void cEl?.offsetWidth;
+        cEl?.classList.add('credits-roll');
+    }
+}
+
+function openStoryPrebattle(enemyId, bgKey) {
+    const enemy = fighterRoster.find(f => f.id === enemyId) || fighterRoster[0];
+    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    currentStoryEnemyId = enemyId;
+    currentBattleBgKey = bgKey;
+    document.getElementById('prebattle-title').textContent = `${enemy.name} をたおせ！`;
+    document.getElementById('prebattle-player-name').textContent = pData.name;
+    const pImg = document.getElementById('prebattle-player-img');
+    pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); };
+    pImg.src = pData.image;
+    const eImg = document.getElementById('prebattle-enemy-img');
+    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(enemy); };
+    eImg.src = enemy.image;
+    document.getElementById('prebattle-val-hp').textContent = enemy.hp;
+    document.getElementById('prebattle-val-atk').textContent = enemy.atk;
+    document.getElementById('prebattle-val-spd').textContent = enemy.spd || 100;
+    document.getElementById('prebattle-enemy-desc').textContent = FIGHTER_LORE[enemy.id] || '';
+    showScreen('screen-story-prebattle');
+}
+
+// ==================== ファイター作成エディタ最小初期化 ====================
+function initCreatorScreen() {
+    const c = document.getElementById('draw-canvas');
+    if (c) {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+    }
+}
+
+// ==================== 全画面ボタンのイベント接続 ====================
+document.getElementById('btn-to-story')?.addEventListener('click', startStoryMode);
+document.getElementById('story-prologue-overlay')?.addEventListener('click', () => {
+    document.getElementById('story-prologue-overlay').classList.add('hidden');
+    advanceStory();
+});
+document.getElementById('story-textbox')?.addEventListener('click', () => advanceStory());
+document.getElementById('btn-story-back')?.addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
+document.getElementById('btn-prebattle-back')?.addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
+document.getElementById('btn-prebattle-edit')?.addEventListener('click', () => { storyReturnToPrebattle = true; editingFighterId = selectedP1Id; showScreen('screen-creator'); });
+document.getElementById('btn-prebattle-start')?.addEventListener('click', () => {
+    isStoryBattle = true;
+    battlePlayerCount = 2;
+    selectedSlotIds[0] = selectedP1Id;
+    selectedSlotIds[1] = currentStoryEnemyId;
+    showScreen('screen-battle');
+});
+document.getElementById('btn-credits-title')?.addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
+
+document.getElementById('btn-open-encyclopedia')?.addEventListener('click', () => showScreen('screen-encyclopedia'));
+document.getElementById('btn-encyc-back')?.addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-encyc-detail-back')?.addEventListener('click', () => showScreen('screen-encyclopedia'));
+
+document.getElementById('btn-cmenu-back')?.addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-cmenu-new')?.addEventListener('click', () => { editingFighterId = null; showScreen('screen-creator'); });
+document.getElementById('btn-cmenu-list')?.addEventListener('click', () => showScreen('screen-fighter-list'));
+document.getElementById('btn-list-new')?.addEventListener('click', () => { editingFighterId = null; showScreen('screen-creator'); });
+document.getElementById('btn-list-back')?.addEventListener('click', () => showScreen('screen-title'));
+
+document.getElementById('btn-open-join-modal')?.addEventListener('click', () => {
+    document.getElementById('join-room-modal').classList.remove('hidden');
+});
+document.getElementById('btn-join-room-cancel')?.addEventListener('click', () => {
+    document.getElementById('join-room-modal').classList.add('hidden');
+});
+document.getElementById('btn-create-room')?.addEventListener('click', () => {
+    isMultiMode = true;
+    isRoomHost = true;
+    mySlotIndex = 0;
+    multiRoomCode = String(Math.floor(10000 + Math.random() * 90000));
+    showScreen('screen-select');
+    showToast(`部屋コード: ${multiRoomCode}`);
+});
+
+document.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        battlePlayerCount = Number(btn.dataset.count);
+        document.querySelectorAll('.count-btn').forEach(b => {
+            b.className = Number(b.dataset.count) === battlePlayerCount
+                ? 'count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900'
+                : 'count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400';
+        });
+        renderSelectScreen();
+    });
+});
+document.querySelectorAll('.slot-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (isMultiMode) return;
+        selectingSlot = Number(btn.dataset.slot);
+        renderSelectScreen();
+    });
+});
+
+// ==================== バトル開始・HUD・終了処理 ====================
 function updateHUD() {
     const timerEl = document.getElementById('hud-timer');
     if (timerEl) timerEl.textContent = Math.max(0, Math.ceil(battleTime));
-    [0, 1, 2, 3].forEach((slotIdx, i) => {
-        const num = i + 1;
-        const f = fighters.find(x => x.slotIndex === slotIdx);
-        const nameEl = document.getElementById(`hud-p${num}-name`);
-        const typeEl = document.getElementById(`hud-p${num}-type`);
-        const hpEl = document.getElementById(`hud-p${num}-hp`);
-        const hpTextEl = document.getElementById(`hud-p${num}-hp-text`);
-        if (!nameEl || !hpEl) return;
-        if (!f) {
-            nameEl.textContent = '-';
-            if (typeEl) typeEl.textContent = '';
-            hpEl.style.width = '0%';
-            if (hpTextEl) hpTextEl.textContent = '';
-            return;
-        }
-        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
-        nameEl.textContent = f.name;
+
+    const slots = [
+        { f: fighters[0], name: 'hud-p1-name', type: 'hud-p1-type', hp: 'hud-p1-hp', text: 'hud-p1-hp-text' },
+        { f: fighters[1], name: 'hud-p2-name', type: 'hud-p2-type', hp: 'hud-p2-hp', text: 'hud-p2-hp-text' },
+        { f: fighters[2], name: 'hud-p3-name', type: 'hud-p3-type', hp: 'hud-p3-hp', text: 'hud-p3-hp-text' },
+        { f: fighters[3], name: 'hud-p4-name', type: 'hud-p4-type', hp: 'hud-p4-hp', text: 'hud-p4-hp-text' }
+    ];
+    slots.forEach(s => {
+        if (!s.f) return;
+        const nameEl = document.getElementById(s.name);
+        const typeEl = document.getElementById(s.type);
+        const hpEl = document.getElementById(s.hp);
+        const textEl = document.getElementById(s.text);
+        const tInfo = FIGHTER_TYPES[s.f.type] || FIGHTER_TYPES.punch;
+        if (nameEl) nameEl.textContent = s.f.name;
         if (typeEl) {
             typeEl.textContent = tInfo.label;
             typeEl.className = `text-[10px] font-black px-2 py-0.5 rounded-full ${tInfo.badge}`;
         }
-        const pct = Math.max(0, Math.min(100, (f.hp / f.maxHp) * 100));
-        hpEl.style.width = `${pct}%`;
-        if (hpTextEl) hpTextEl.textContent = `${Math.ceil(f.hp)} / ${f.maxHp}`;
+        const pct = Math.max(0, Math.min(100, (s.f.hp / s.f.maxHp) * 100));
+        if (hpEl) hpEl.style.width = `${pct}%`;
+        if (textEl) textEl.textContent = `${Math.max(0, Math.ceil(s.f.hp))} / ${s.f.maxHp}`;
     });
 }
 
-function endBattle(winner, reason) {
+function endBattle(winner, reasonText) {
     if (battleState === 'over') return;
     battleState = 'over';
-    SoundFX.playFanfare();
-    document.getElementById('result-title').textContent = reason;
-    document.getElementById('result-subtitle').textContent = winner ? `${winner.name} の勝利！` : '引き分け！';
+    stopBattleLoop();
     rematchVotes = [false, false, false, false];
     updateRematchButtonUI();
+    document.getElementById('result-title').textContent = reasonText || 'K.O.!';
+    document.getElementById('result-subtitle').textContent = winner ? `${winner.name} の勝利！` : '引き分け！';
     document.getElementById('battle-overlay').classList.remove('hidden');
-    if (pendingGeneralUnlocks.length > 0) {
-        showUnlockModalIfPending(pendingGeneralUnlocks);
-    }
 }
 
 function startBattle() {
     stopBattleLoop();
     resizeBattleCanvas();
+    rematchVotes = [false, false, false, false];
+    updateRematchButtonUI();
+    document.getElementById('battle-overlay').classList.add('hidden');
+    document.getElementById('hud-bottom-4p')?.classList.toggle('hidden', battlePlayerCount < 4);
+
+    battleState = 'countdown';
+    battleTime = 99;
+    hitstop = 0;
+    shake = 0;
+    p1MovedDuringBattle = false;
     bullets = [];
     beams = [];
     particles = [];
     floatingTexts = [];
     eliminatedOrder = [];
-    rematchVotes = [false, false, false, false];
-    battleTime = 99;
-    battleState = 'countdown';
-    hitstop = 0;
-    shake = 0;
-    p1MovedDuringBattle = false;
-    updateRematchButtonUI();
-    document.getElementById('battle-overlay').classList.add('hidden');
-    document.getElementById('hud-bottom-4p').classList.toggle('hidden', battlePlayerCount !== 4);
 
+    const groundY = battleCanvas.height - 96;
+    const count = isStoryBattle ? 2 : battlePlayerCount;
     fighters = [];
-    const activeSlots = [];
-    for (let s = 0; s < battlePlayerCount; s++) {
-        if (isMultiMode && multiRemovedSlots[s]) continue;
-        activeSlots.push(s);
-    }
-
-    activeSlots.forEach((slotIdx, i) => {
-        const rawId = selectedSlotIds[slotIdx];
-        const fId = rawId === 'RANDOM'
-            ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
-            : rawId;
-        const data = fighterRoster.find(f => f.id === fId) || fighterRoster[0];
-        const spacing = battleCanvas.width / (activeSlots.length + 1);
-        const startX = spacing * (i + 1) - 44;
-        const isLocalPlayer = isMultiMode ? (slotIdx === mySlotIndex) : (slotIdx === 0);
-        const f = {
-            slotIndex: slotIdx,
-            id: data.id,
+    for (let i = 0; i < count; i++) {
+        let id = selectedSlotIds[i];
+        if (id === 'RANDOM' || !id) {
+            id = fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id;
+        }
+        const data = fighterRoster.find(f => f.id === id) || fighterRoster[0];
+        const img = new Image();
+        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(data); };
+        img.src = data.image;
+        const maxHp = Math.round(80 + (data.hp || 100) * 1.2);
+        const startX = (battleCanvas.width / (count + 1)) * (i + 1) - 48;
+        fighters.push({
+            slotIndex: i,
+            isPlayer: i === (isMultiMode ? mySlotIndex : 0),
             name: data.name,
             type: data.type || 'punch',
-            maxHp: data.hp,
-            hp: data.hp,
-            atk: data.atk,
+            hp: maxHp,
+            maxHp,
+            atk: data.atk || 100,
             spd: data.spd || 100,
-            isPlayer: isLocalPlayer,
             x: startX,
-            w: 88,
-            h: 88,
-            y: (battleCanvas.height - 96) - 88,
+            y: groundY - 96,
+            w: 96,
+            h: 96,
             vx: 0,
             vy: 0,
-            facing: isLocalPlayer ? 1 : -1,
+            facing: i % 2 === 0 ? 1 : -1,
             onGround: true,
             jumpsLeft: 2,
             atkCooldown: 0,
-            specialCooldown: 0,
             hurtTimer: 0,
-            img: new Image()
-        };
-        f.img.onerror = () => {
-            f.img.onerror = null;
-            f.img.src = getFallbackFighterImage(data);
-        };
-        f.img.src = data.image;
-        fighters.push(f);
-    });
+            img
+        });
+    }
 
     p1 = fighters.find(f => f.isPlayer) || fighters[0];
     p2 = fighters.find(f => f !== p1) || fighters[1] || fighters[0];
