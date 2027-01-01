@@ -172,9 +172,14 @@
                             📖 ストーリー
                         </button>
                         <div class="bg-amber-100 border-2 border-amber-500 rounded-xl px-2.5 py-1 text-center leading-tight shrink-0 shadow-sm">
-                            <div class="font-black text-sm text-rose-600 leading-none mb-0.5">←</div>
-                            <div class="font-black text-xs text-rose-600">初めての方は</div>
-                            <div class="font-arcade text-xs text-slate-900">まずはここから！</div>
+                            <div class="flex justify-center mb-0.5">
+                                <svg class="w-6 h-4 text-red-600" viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="25" y1="8" x2="4" y2="8"></line>
+                                    <polyline points="10 2 4 8 10 14"></polyline>
+                                </svg>
+                            </div>
+                            <div class="font-black text-xs text-red-600">初めての方は</div>
+                            <div class="font-arcade text-xs text-red-600">まずはここから！</div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
@@ -1084,6 +1089,12 @@ const STAGE_BG_FILES = {
     kagi: '鈎道'
 };
 
+// 拡張子付きの正確なファイル名（優先的に読み込む）
+const STAGE_BG_EXACT_FILES = {
+    otane: 'おたねマート.PNG',
+    kagi: '鈎道.PNG'
+};
+
 const STORY_BG_STYLES = {
     morgana: 'linear-gradient(to bottom, #312e81, #581c87, #0f172a)',
     daneyan: 'linear-gradient(to bottom, #bbf7d0, #ecfccb, #fef9c3)',
@@ -1575,17 +1586,30 @@ function loadStageBgImage(key, onLoad) {
         return;
     }
     const baseName = STAGE_BG_FILES[key];
-    if (!baseName) return;
+    const exactFile = STAGE_BG_EXACT_FILES[key];
+    if (!baseName && !exactFile) return;
     stageBgLoading[key] = onLoad ? [onLoad] : [];
-    const exts = ['.PNG', '.png', '.JPG', '.jpg', '.JPEG', '.jpeg'];
+    const urlCandidates = [];
+    if (exactFile) {
+        urlCandidates.push(exactFile, exactFile.normalize('NFC'), exactFile.normalize('NFD'));
+    }
+    if (baseName) {
+        const exts = ['.PNG', '.png', '.JPG', '.jpg', '.JPEG', '.jpeg', '.WEBP', '.webp', '.GIF', '.gif'];
+        const baseCandidates = Array.from(new Set([baseName, baseName.normalize('NFC'), baseName.normalize('NFD')]));
+        baseCandidates.forEach(b => {
+            exts.forEach(ext => urlCandidates.push(b + ext));
+        });
+    }
+    const uniqueUrls = Array.from(new Set(urlCandidates));
     let idx = 0;
     const tryNext = () => {
-        if (idx >= exts.length) {
+        if (idx >= uniqueUrls.length) {
             const cbs = stageBgLoading[key] || [];
             delete stageBgLoading[key];
             cbs.forEach(cb => cb(null));
             return;
         }
+        const candidate = uniqueUrls[idx];
         const img = new Image();
         img.onload = () => {
             stageBgCache[key] = img;
@@ -1597,7 +1621,7 @@ function loadStageBgImage(key, onLoad) {
             idx++;
             tryNext();
         };
-        img.src = encodeURI(baseName + exts[idx]);
+        img.src = encodeURI(candidate);
     };
     tryNext();
 }
@@ -1645,11 +1669,14 @@ function applyStoryBackground(key) {
     const layerA = document.getElementById('story-bg-a');
     const layerB = document.getElementById('story-bg-b');
     if (!layerA || !layerB) return;
-    if (currentStoryBgKey === key) return;
+    const isSameKey = (currentStoryBgKey === key);
     currentStoryBgKey = key;
 
     const swapTo = (bgValue) => {
         layerA.style.backgroundImage = bgValue;
+        layerA.style.backgroundSize = 'cover';
+        layerA.style.backgroundPosition = 'center';
+        layerA.style.backgroundRepeat = 'no-repeat';
         layerA.style.opacity = '1';
         layerB.style.opacity = '0';
         activeStoryBgLayer = 'a';
@@ -1659,7 +1686,9 @@ function applyStoryBackground(key) {
         swapTo(`url("${stageBgCache[key].src}")`);
         return;
     }
-    swapTo(STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan);
+    if (!isSameKey || !layerA.style.backgroundImage) {
+        swapTo(STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan);
+    }
     loadStageBgImage(key, (img) => {
         if (img && currentStoryBgKey === key) swapTo(`url("${img.src}")`);
     });
