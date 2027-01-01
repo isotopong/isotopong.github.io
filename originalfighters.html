@@ -131,6 +131,9 @@
     <!-- ==================== 1. タイトル画面 ==================== -->
     <div id="screen-title" class="hidden w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-white p-3">
         <div class="absolute top-4 right-4 flex gap-2">
+            <button type="button" id="btn-open-encyclopedia" class="bg-violet-100 hover:bg-violet-200 text-slate-900 font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-sm transition text-sm relative">
+                📖 図鑑
+            </button>
             <button type="button" id="btn-open-achievements" class="bg-emerald-100 hover:bg-emerald-200 text-slate-900 font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-sm transition text-sm">
                 🏆 実績
             </button>
@@ -254,6 +257,46 @@
             </div>
         </div>
         <div id="fighter-list-grid" class="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-4 pr-1"></div>
+    </div>
+
+    <!-- ==================== 1.65 キャラクター図鑑（一覧＆詳細） ==================== -->
+    <div id="screen-encyclopedia" class="hidden w-full h-full flex flex-col bg-slate-50 p-5 overflow-hidden">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+            <h2 class="font-arcade text-2xl sm:text-3xl text-slate-900">📖 キャラクター図鑑</h2>
+            <button type="button" id="btn-encyc-back-title" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-4 py-2 rounded-xl border-2 border-slate-400 transition">← タイトルへもどる</button>
+        </div>
+        <div id="encyclopedia-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 pr-1"></div>
+    </div>
+
+    <div id="screen-encyclopedia-detail" class="hidden w-full h-full bg-white p-4 sm:p-5 overflow-hidden">
+        <div class="w-full h-full grid grid-cols-12 gap-4">
+            <!-- 左列：なまえ・説明文・もどるボタン -->
+            <div class="col-span-8 flex flex-col gap-3 min-h-0">
+                <div class="border-4 border-slate-900 rounded-2xl bg-slate-50 px-5 py-2.5 flex items-baseline justify-between gap-3 shrink-0 shadow-sm">
+                    <div id="encyc-detail-name" class="font-arcade text-2xl sm:text-3xl text-slate-900 truncate">-</div>
+                    <div id="encyc-detail-period" class="text-xs sm:text-sm font-black text-slate-600 shrink-0">-</div>
+                </div>
+                <div class="flex-1 border-4 border-slate-900 rounded-2xl bg-white p-4 sm:p-5 overflow-y-auto min-h-0 shadow-sm">
+                    <p id="encyc-detail-desc" class="font-bold text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-wrap">-</p>
+                </div>
+                <div class="flex items-center shrink-0">
+                    <button type="button" id="btn-encyc-detail-back" class="btn-arcade bg-slate-200 hover:bg-slate-300 text-slate-900 font-arcade text-lg sm:text-xl px-7 py-2.5 rounded-2xl border-4 border-slate-900 transition">
+                        ← もどる
+                    </button>
+                </div>
+            </div>
+            <!-- 右列：通常イラスト・アピールイラスト -->
+            <div class="col-span-4 flex flex-col gap-3 min-h-0">
+                <div class="flex-1 border-4 border-slate-900 rounded-2xl bg-checker p-2 flex flex-col items-center justify-center relative overflow-hidden min-h-0 shadow-sm">
+                    <span class="absolute top-2 left-2 bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-lg z-10">通常</span>
+                    <img id="encyc-detail-normal-img" src="" alt="通常イラスト" class="w-full h-full object-contain">
+                </div>
+                <div class="flex-1 border-4 border-slate-900 rounded-2xl bg-checker p-2 flex flex-col items-center justify-center relative overflow-hidden min-h-0 shadow-sm">
+                    <span class="absolute top-2 left-2 bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-lg border border-slate-900 z-10">アピール</span>
+                    <img id="encyc-detail-appeal-img" src="" alt="アピールイラスト" class="w-full h-full object-contain">
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- ==================== 1.7 スマブラ風ファイター選択画面 ==================== -->
@@ -1522,6 +1565,119 @@ function updateTitleLockUI() {
             existingLock.remove();
         }
     });
+    const encycBtn = document.getElementById('btn-open-encyclopedia');
+    if (encycBtn) {
+        let encycUnlocked = false;
+        try {
+            encycUnlocked = localStorage.getItem(STORY_CLEARED_KEY) === '1';
+        } catch (e) {}
+        encycBtn.classList.toggle('opacity-60', !encycUnlocked);
+        encycBtn.textContent = encycUnlocked ? '📖 図鑑' : '🔒 図鑑';
+    }
+}
+
+// ==================== キャラクター図鑑データ（初期キャラ8人のみ） ====================
+const ENCYCLOPEDIA_DATA = {
+    unlock_macaron: {
+        period: '制作時期：小学4年生',
+        text: '人生で初めて明確に「オリキャラ」として制作したキャラクター。当時ハマっていたゲームから影響を受けまくり、「魔法少女」「オウム」「怪力美少女」などといった、当時のオングが好きだった要素を盛り込んでいる。年齢設定は当時のオングと同い年で、オングが誕生日を迎えるごとにまかろんも成長する設定だった。しかし、中学生に進級するあたりから別のジャンルにハマったため、まかろんが描かれることは減り、年齢もおそらく12歳で止まっている。\n\nまかろんの得意技は物理攻撃で、見た目からは想像できないほどの筋肉を蓄えている。今ではそのような設定のキャラクターは少なくないが、当時にしてはあまり一般的ではなかった設定であるため、ある意味オングは時代の先駆けだったのかもしれない。\n\nあるゲームの中でオウムのキャラクターに出会い、オウムにドハマりしたことがきっかけで、相棒のマスコット的存在としてオウムを携えさせている。オウムの名前であるフジ2ごうも、そのゲームの中でオウムにつけた名前をそのまま使っている。'
+    },
+    unlock_mermaidea: {
+        period: '制作時期：小学5年生～6年生',
+        text: 'いつ作ったかも覚えていないが、昔の自由帳をあさっていたら見つけたキャラクター。当時のイラストにしてはやたら気合が入っており、鉛筆で下書き、ペンで線画、色鉛筆で色塗りと、一枚絵として仕上げられていた。横にローマ字でメイディアと書かれていたため、おそらく名前はマーメイディアにしていたのだろうと推測。名前以外に設定などは見つけられなかったため、魚に恋した人間が魔法で人魚になったという設定は後付け。\n\n制作時期から推測するに、おそらくオングとその家族しか知っている人がいない、ある古のアーケードゲームに登場する人魚のキャラクターに感銘を受けて作られたのであろう。耳が尖っているのも、その元となったキャラクターと共通している。\n\nSDイラストにする都合上省略しているが、実は腕の部分に鱗がある。今は人外に振り切ったキャラクターデザインを好むオングだが、この頃は人間と人外のちょうどいいバランスを保とうとしていたように感じる。また、アピールで人間時代の姿を拝むことができる。'
+    },
+    default_daneyan: {
+        period: '制作時期：小学6年生',
+        text: '現役で活躍しているオリジナルキャラクター代表。小学6年生の時に始めたゲームで、自分のアバターとしてなんとなく作ったキャラクターであるにも関わらず、息が長い。意思を持った鏡餅という設定は、おそらくそのゲームを始めた時期が正月だったからだろう。実は最初に作ったときにはカエルのふりをするアルバイトをしている設定はなく、朱色のパーカーにジーンズをはいている姿だった。しかし、どこかのタイミングで何気なくカエルの格好をさせたのがあまりに似合っていたため、今ではカエルの姿が主となっている。年齢は42歳、身長は50㎝。\n\nだねやんという名前は、実は派生して生まれた名前で、元の名前はたねかつ。たねかつがあだ名でたねおになり、また派生してたねやんと呼ばれるようになり、それをオングの姉が誤字ってだねやんと書いたため、今はだねやんという名前が定着している。\n\nカエルのふりをするアルバイトは梅雨の時期限定で、他にも冬にはアザラシのふりをするアルバイトをしているが、本職はYouTuber。ちゃんと登録者が多く国民的人気を誇っている。まかろんとだねやんは面識があり、まかろんも一時期朱色のパーカーを着ている時期があった。'
+    },
+    unlock_otane: {
+        period: '制作時期：小学6年生',
+        text: 'だねやんの友人キャラクターとして制作したキャラクター。だねやんがかなりハジけた設定をしているため、常識人が必要に思い制作した。だねやんとの違いは、青色のパーカーを着ている点と、目と口の距離である。おたねもだねやん同様餅の妖精であるが、おたねが鏡餅かどうかは書かれていなかった。だねやんがよくやらかすせいで、おたねは常に胃痛に悩まされている。年齢は不明だが、身長はだねやんと同じぐらい。\n\nありとあらゆるコンビニバイトを掛け持ちしており、どこかで聞いたことあるような名前のコンビニエンスストアが並んでいる。おたねがモチーフのステージの名前は「おたねマート」となっているが、当時の設定を記録しているメモにはそんな店舗は存在しない。権利問題に配慮した結果である。\n\n実はだねやん、おたねの他にも、餅の妖精のキャラクターがいる。名前はたねこ、なるお、たのお。それぞれ少しだけ顔に特徴がある。その中から、最も描くことが多いだねやんとおたねを今回は実装したが、今後追加する可能性は十分にある。'
+    },
+    default_mikkii: {
+        period: '制作時期：チュー学3年生',
+        text: '人間のオリジナルキャラクターばかり作っていた中学時代に作った数少ない人外キャラクター。名前の読み方はご想像にお任せ。オングがこの世で1番苦手な動物であるネズミをモチーフに作ったキャラクターであるため、ネズミではなくチンチラという細かい設定がある。ネズミに悪魔のツノとしっぽが生えており、まさに小悪魔と呼ぶにふさわしい見た目。性格も小悪魔系で、不意にシンプルに人間を見下すような発言をするが、特に力があるとかではない。オングの姉からも「シンプルに性格悪くない？」と評されている。ちなみにオス。\n\nアピールをすると天使の姿になるが、密忌逝はなついた相手にはとことん甘え、媚びるという嫌な性格をしている。おそらく天使の姿は、甘えているときのものだろう。\n\n下水道出身のチンチラだが潔癖症持ちで、汚れることが大嫌い。また、ドブネズミなどと呼ばれることは彼にとって最大の屈辱であり、ドブネズミなどと呼んでしまった際には激怒し追いかけまわしてくる…が、別に脅威ではない。'
+    },
+    unlock_veneno: {
+        period: '制作時期：高校1年生',
+        text: '明確なモチーフがあり、ある種擬人化に近いキャラクター。あるゲームの影響で毒性鉱物の胆礬に興味を持ったことがきっかけで、胆礬がモチーフの悪役として設定を考えた。このあたりの時期から、悪役は根っから救いがない純粋悪のほうが良い！という思想になり、天才で完璧なのにどこかズレている設定になった。しかし、ただの完璧サイコパスではつまらないため、喋り方やら話す内容がなんかキモいという属性が加わっている。年齢は27歳、身長は180㎝。\n\nベネノがモチーフのステージの名前は「糖欠ラボ」で、アピールでも糖分を要求してくるように、度を越した甘党。オングが甘いものがそこまで好きではないため、オングが苦手なものがベネノの好物であるといえる。\n\nフローラという名前の弟がいるが、ベネノとの関係性があまりに複雑で歪なため、今回は実装していない。キャラクターデザインは気に入っているため、いずれは実装したい。この前設定をまとめてあるメモアプリを見たら、よくこんな文章書けたなってレベルだったため、どこまで公開するかは考えものだ。'
+    },
+    default_morgana: {
+        period: '制作時期：高校3年生',
+        text: 'でっけぇ女っていいよな…という思いで作ったキャラクター。モチーフは不思議の国のアリスにも登場するグリフォンで、オングが一番好きな童話のキャラクターである。年齢は500歳以上で、身長は3メートル近くあるが、SDイラストなのであまり大きくは見えない。グリフォンを食べた少女が魔女に変化してしまい、絶大な魔力を得る代わりに身体が影に溶けだすようになってしまったという、闇属性のオングを集結させた設定の盛り合わせとなっている。\n\nストーリーでは味方のフリをしたラスボスといった立ち位置になっている。よくある展開など冷静な返答をすると焦るなど、人間でないはずなのに、どこか人間のような振る舞いをする点には、お茶目さと不気味さの両方が現れている。\n\nある魔法使いを探しており、名前はムゥという。モルガナが育てた魔法使いだが、魔女狩りに殺害された。モルガナは受け入れられていないのか理由はわからないが、どこかにいると信じて探し、彷徨い続けている。ムゥの実装については未定。'
+    },
+    default_kagi: {
+        period: '制作時期：大学1年生',
+        text: 'このゲームのために制作したキャラクター。今のオングが好きな要素をすべて詰め込んだ。最初は異形頭キャラにするつもりだったが、SDイラストにする際の見栄えを考え、首なし警察官になった。小学生からキャラクターデザインにハマり、大学生になった今でも飽きていないのは素晴らしいことであると思う。高校生のタイミングであからさまに系統が変わったのは目に見えているが、やはり私は人外が大好きであるということに気が付いた。\n\nストーリーでも漢字の熟語しか喋らないように、人外というより怪異に寄せて設定を作りこんだ。そんな一見怖くてやばそうな怪異が子供好きで優しかったら好きになるしかない(当社比)ため、見た目と性格のギャップにもこだわっている。\n\n名前の鈎は「まがり」と読み、由来は道を曲がる「曲がり」から。正直まだ設定はそこまで作りこめていないため、いつか追記しておきます。'
+    }
+};
+
+function renderEncyclopediaGrid() {
+    const grid = document.getElementById('encyclopedia-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const order = [
+        'unlock_macaron',
+        'unlock_mermaidea',
+        'default_daneyan',
+        'unlock_otane',
+        'default_mikkii',
+        'unlock_veneno',
+        'default_morgana',
+        'default_kagi'
+    ];
+
+    order.forEach(id => {
+        const f = DEFAULT_FIGHTERS.find(item => item.id === id);
+        const info = ENCYCLOPEDIA_DATA[id];
+        if (!f || !info) return;
+        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 shadow-sm hover:scale-[1.03] hover:bg-amber-50 transition';
+        card.innerHTML = `
+            <div class="w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
+                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
+            </div>
+            <div class="font-arcade text-lg text-slate-900 truncate w-full text-center">${f.name}</div>
+            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
+            <div class="text-[11px] font-bold text-slate-600">${info.period}</div>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = getFallbackFighterImage(f);
+        };
+        card.addEventListener('click', () => openEncyclopediaDetail(id));
+        grid.appendChild(card);
+    });
+}
+
+function openEncyclopediaDetail(id) {
+    const f = DEFAULT_FIGHTERS.find(item => item.id === id);
+    const info = ENCYCLOPEDIA_DATA[id];
+    if (!f || !info) return;
+
+    document.getElementById('encyc-detail-name').textContent = f.name;
+    document.getElementById('encyc-detail-period').textContent = info.period;
+    document.getElementById('encyc-detail-desc').textContent = info.text;
+
+    const normalImg = document.getElementById('encyc-detail-normal-img');
+    normalImg.onerror = () => {
+        normalImg.onerror = null;
+        normalImg.src = getFallbackFighterImage(f);
+    };
+    normalImg.src = f.image;
+
+    const appealImg = document.getElementById('encyc-detail-appeal-img');
+    appealImg.onerror = () => {
+        appealImg.onerror = null;
+        appealImg.src = f.image;
+    };
+    appealImg.src = f.appealImage || f.image;
+
+    showScreen('screen-encyclopedia-detail');
 }
 
 // ==================== 画面切り替え ====================
@@ -1542,6 +1698,8 @@ function showScreen(screenId) {
         'screen-multi-menu',
         'screen-creator-menu',
         'screen-fighter-list',
+        'screen-encyclopedia',
+        'screen-encyclopedia-detail',
         'screen-select',
         'screen-stage-select',
         'screen-story',
@@ -1572,6 +1730,7 @@ function showScreen(screenId) {
         }
     }
     if (screenId === 'screen-fighter-list') renderFighterList();
+    if (screenId === 'screen-encyclopedia') renderEncyclopediaGrid();
     if (screenId === 'screen-select') renderSelectScreen();
     if (screenId === 'screen-stage-select') renderStageSelectScreen();
     if (screenId === 'screen-creator') initCreatorScreen();
@@ -4335,6 +4494,19 @@ document.getElementById('btn-list-new').addEventListener('click', () => {
     showScreen('screen-creator');
 });
 document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-open-encyclopedia').addEventListener('click', () => {
+    let encycUnlocked = false;
+    try {
+        encycUnlocked = localStorage.getItem(STORY_CLEARED_KEY) === '1';
+    } catch (e) {}
+    if (!encycUnlocked) {
+        showToast('ストーリーモードをクリアすると解放されるよ！');
+        return;
+    }
+    showScreen('screen-encyclopedia');
+});
+document.getElementById('btn-encyc-back-title').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-encyc-detail-back').addEventListener('click', () => showScreen('screen-encyclopedia'));
 document.getElementById('btn-select-back').addEventListener('click', () => {
     closeMultiConnection();
     isMultiMode = false;
