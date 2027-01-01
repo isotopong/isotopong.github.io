@@ -1719,364 +1719,398 @@ let currentStoryEnemyId = null;
 let currentBattleBgKey = null;
 let currentBattleBgImg = null;
 let selectedStageKey = 'RANDOM';
+let morganaUseNormalSprite = false;
 let fighters = [];
 let p1 = null;
 let p2 = null;
-let bullets = [];
-let beams = [];
-let particles = [];
-let floatingTexts = [];
-let eliminatedOrder = [];
-let lastFrameTime = 0;
-const keys = {};
-
-const battleCanvas = document.getElementById('battle-canvas');
-const bCtx = battleCanvas ? battleCanvas.getContext('2d') : null;
-
-function stopBattleLoop() {
-    if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-    }
-    countdownTimers.forEach(t => clearTimeout(t));
-    countdownTimers = [];
-}
-
-function resizeBattleCanvas() {
-    if (!battleCanvas) return;
-    battleCanvas.width = battleCanvas.clientWidth || 1280;
-    battleCanvas.height = battleCanvas.clientHeight || 720;
-}
-
-function showToast(msg) {
-    const toast = document.getElementById('toast');
-    if (!toast) return;
-    toast.textContent = msg;
-    toast.classList.remove('opacity-0', 'translate-y-[-20px]');
-    toast.classList.add('opacity-100', 'translate-y-0');
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', 'translate-y-[-20px]');
-    }, 2400);
-}
-
-function showScreen(screenId) {
-    if (screenId !== 'screen-battle') stopBattleLoop();
-    [
-        'screen-title',
-        'screen-mode-select',
-        'screen-multi-menu',
-        'screen-encyclopedia',
-        'screen-encyclopedia-detail',
-        'screen-creator-menu',
-        'screen-fighter-list',
-        'screen-select',
-        'screen-stage-select',
-        'screen-story',
-        'screen-story-prebattle',
-        'screen-credits',
-        'screen-creator',
-        'screen-battle'
-    ].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-    });
-    const target = document.getElementById(screenId);
-    if (target) target.classList.remove('hidden');
-
-    if (screenId === 'screen-battle') {
-        BGM.play('battle');
-        startBattle();
-    } else if (screenId === 'screen-credits') {
-        BGM.play('credits');
-    } else if (screenId === 'screen-story') {
-        // ストーリー画面のBGMは各シーン側で制御
-    } else {
-        BGM.play('menu');
-    }
-    if (screenId === 'screen-title') updateTitleLockUI();
-    if (screenId === 'screen-encyclopedia') renderEncyclopedia();
-    if (screenId === 'screen-fighter-list') renderFighterList();
-    if (screenId === 'screen-select') renderSelectScreen();
-    if (screenId === 'screen-stage-select') renderStageSelectScreen();
-    if (screenId === 'screen-creator') initCreatorScreen();
-}
-
-// ==================== 背景読み込み ====================
-function loadStageBgImage(key, onLoad) {
-    if (!key) return;
-    if (stageBgCache[key]) {
-        if (onLoad) onLoad(stageBgCache[key]);
-        return;
-    }
-    if (stageBgLoading[key]) {
-        if (onLoad) stageBgLoading[key].push(onLoad);
-        return;
-    }
-    const baseName = STAGE_BG_FILES[key];
-    if (!baseName) return;
-    stageBgLoading[key] = onLoad ? [onLoad] : [];
-    const exts = ['.PNG', '.png', '.jpg', '.jpeg'];
-    let idx = 0;
-    const tryNext = () => {
-        if (idx >= exts.length) { delete stageBgLoading[key]; return; }
-        const img = new Image();
-        img.onload = () => {
-            stageBgCache[key] = img;
-            const cbs = stageBgLoading[key] || [];
-            delete stageBgLoading[key];
-            cbs.forEach(cb => cb(img));
-        };
-        img.onerror = () => { idx++; tryNext(); };
-        img.src = encodeURI(baseName + exts[idx]);
-    };
-    tryNext();
-}
-
-function applyStoryBackground(key) {
-    const layerA = document.getElementById('story-bg-a');
-    const layerB = document.getElementById('story-bg-b');
-    if (!layerA || !layerB) return;
-    if (currentStoryBgKey === key) return;
-    currentStoryBgKey = key;
-    const swapTo = (bgValue) => {
-        layerA.style.backgroundImage = bgValue;
-        layerA.style.opacity = '1';
-        layerB.style.opacity = '0';
-    };
-    if (stageBgCache[key]) {
-        swapTo(`url("${stageBgCache[key].src}")`);
-        return;
-    }
-    swapTo(STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan);
-    loadStageBgImage(key, (img) => {
-        if (currentStoryBgKey === key) swapTo(`url("${img.src}")`);
-    });
-}
-
-// ==================== キャラクター図鑑 ====================
-function renderEncyclopedia() {
-    const grid = document.getElementById('encyclopedia-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    fighterRoster.filter(f => f.isDefault).forEach(f => {
-        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'btn-arcade bg-white border-4 border-slate-900 rounded-2xl p-3 flex flex-col items-center gap-2 hover:bg-amber-50 transition';
-        card.innerHTML = `
-            <div class="w-full h-32 bg-checker rounded-xl border-2 border-slate-300 flex items-center justify-center overflow-hidden">
-                <img src="${f.image}" alt="${f.name}" class="w-full h-full object-contain">
-            </div>
-            <div class="font-arcade text-base text-slate-900 truncate w-full text-center">${f.name}</div>
-            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
-        `;
-        const img = card.querySelector('img');
-        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
-        card.addEventListener('click', () => openEncyclopediaDetail(f));
-        grid.appendChild(card);
-    });
-}
-
-function openEncyclopediaDetail(f) {
-    const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
-    const encyc = FIGHTER_ENCYCLOPEDIA[f.id];
-    document.getElementById('encyc-detail-name').textContent = f.name;
-    const typeEl = document.getElementById('encyc-detail-type');
-    typeEl.textContent = `${tInfo.label}タイプ`;
-    typeEl.className = `text-xs font-black px-3 py-1 rounded-full shrink-0 ${tInfo.badge}`;
-    document.getElementById('encyc-detail-desc').textContent = encyc ? encyc.text : (FIGHTER_LORE[f.id] || tInfo.desc);
-    document.getElementById('encyc-stat-hp').textContent = f.hp;
-    document.getElementById('encyc-stat-atk').textContent = f.atk;
-    document.getElementById('encyc-stat-spd').textContent = f.spd || 100;
-    const normalImg = document.getElementById('encyc-detail-img-normal');
-    normalImg.onerror = () => { normalImg.onerror = null; normalImg.src = getFallbackFighterImage(f); };
-    normalImg.src = f.image;
-    const appealImg = document.getElementById('encyc-detail-img-appeal');
-    appealImg.onerror = () => { appealImg.onerror = null; appealImg.src = normalImg.src; };
-    appealImg.src = f.appealImage || f.image;
-    showScreen('screen-encyclopedia-detail');
-}
-
-// ==================== キャラ選択・ステージ選択 ====================
-function getSlotColors(idx) {
+// ==================== ストーリーモード定義 ====================
+function buildStoryQueue() {
     return [
-        { btn: 'bg-red-600 text-white border-2 border-slate-900', badge: 'bg-red-600 text-white', card: 'from-red-500 to-rose-700', text: 'text-red-700' },
-        { btn: 'bg-blue-600 text-white border-2 border-slate-900', badge: 'bg-blue-600 text-white', card: 'from-blue-500 to-sky-700', text: 'text-blue-700' },
-        { btn: 'bg-emerald-600 text-white border-2 border-slate-900', badge: 'bg-emerald-600 text-white', card: 'from-emerald-500 to-teal-700', text: 'text-emerald-700' },
-        { btn: 'bg-amber-500 text-slate-900 border-2 border-slate-900', badge: 'bg-amber-500 text-slate-900', card: 'from-amber-400 to-orange-600', text: 'text-amber-700' }
-    ][idx] || { btn: 'bg-red-600 text-white border-2 border-slate-900', badge: 'bg-red-600 text-white', card: 'from-red-500 to-rose-700', text: 'text-red-700' };
+        { type: 'prologue' },
+        { type: 'create' },
+        { type: 'bg', key: 'morgana' },
+        { type: 'line', s: 'm', t: '大変よ！大変よぉ～！！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'あ！あなたが世界を救う英雄ねぇ？', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'わたくしはモルガナ、美しい魔女なのだけれど…', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'そんな美しい魔女から、あなたに頼みがあるの！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: '古文書に描かれていた化物たちが、意思を持ってこの世界に逃げ出してしまったのよぉ！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'わたくしも頑張ってはみたけれど、封印できないのよぉ！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'お願い！化物たちを書に戻す手伝いをして頂戴！', showEnemy: 'default_morgana' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'わっかりましたァ！！',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'いい返事ねぇ！助かるわぁ！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'それじゃあ、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'よろしく頼んだわよぉ～！', showEnemy: 'default_morgana' }
+                    ]
+                },
+                {
+                    text: 'あなたも化物では？',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'ひどいわねぇ！よく言われるけど、わたくしは人間よぉ！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: 'とにかく、まずはたねがえる平原に行ってちょうだい！', showEnemy: 'default_morgana' },
+                        { type: 'line', s: 'm', t: '頼んだわぁ～！', showEnemy: 'default_morgana' }
+                    ]
+                }
+            ]
+        },
+
+        // たねがえる平原
+        { type: 'bg', key: 'daneyan', chapter: '～たねがえる平原～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'なんだこの意味の分からない風景は…' },
+        { type: 'line', s: 'da', t: 'けろけろ！けろけろ～', showEnemy: 'default_daneyan' },
+        { type: 'line', s: 'da', t: 'けろけろぴ～', showEnemy: 'default_daneyan' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'お前、古文書の化物だな！？',
+                    lines: [
+                        { type: 'line', s: 'da', t: '失礼ぴね！だねやんはお餅の妖精ぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: 'ここでカエルのふりをするアルバイトをしてるんだぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: '営業妨害すんなぴ！帰ってもらうぴ！', showEnemy: 'default_daneyan' }
+                    ]
+                },
+                {
+                    text: 'どうみてもカエルじゃないだろ！',
+                    lines: [
+                        { type: 'line', s: 'da', t: 'だねやんはどう見てもカエルぴ！けろけろ～', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: '完璧な擬態を見抜かれて腹が立つぴ！', showEnemy: 'default_daneyan' },
+                        { type: 'line', s: 'da', t: 'ぶっとばすぴ！', showEnemy: 'default_daneyan' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_daneyan', bgKey: 'daneyan' },
+
+        // 下水道
+        { type: 'bg', key: 'mikkii', chapter: '～下水道～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'この下水道に、小悪魔ネズミがいると書いてあるが…' },
+        { type: 'line', s: 'mi', t: 'ちゅう！', showEnemy: 'default_mikkii' },
+        { type: 'line', s: 'mi', t: 'ちゅちゅう？', showEnemy: 'default_mikkii' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '古文書のネズミめ！書に帰してやる！',
+                    lines: [
+                        { type: 'line', s: 'mi', t: 'ちゅう！！ちゅちゅう！！', showEnemy: 'default_mikkii' },
+                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ（怒）', showEnemy: 'default_mikkii' }
+                    ]
+                },
+                {
+                    text: 'ドブネズミ！',
+                    lines: [
+                        { type: 'line', s: 'mi', t: 'ぢゅぢゅう（げきおこ）', showEnemy: 'default_mikkii' },
+                        { type: 'line', s: 'mi', t: 'ぢゅうーーっ！！', showEnemy: 'default_mikkii' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_mikkii', bgKey: 'mikkii' },
+
+        // 海底
+        { type: 'bg', key: 'mermaidea', chapter: '～海底～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '次は海か。ここに美しい人魚姫がいるらしい…' },
+        { type: 'line', s: 'me', t: 'あら？お客さんかしら', showEnemy: 'unlock_mermaidea' },
+        { type: 'line', s: 'me', t: 'こんにちは、人間さん', showEnemy: 'unlock_mermaidea' },
+        { type: 'line', s: 'me', t: 'こんなところに来るなんて、何か用でもあるのかしら？', showEnemy: 'unlock_mermaidea' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '古文書の人魚だな！書に帰れ！',
+                    lines: [
+                        { type: 'line', s: 'me', t: 'ひどい！せっかく外の世界に出られたのに！', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: '本物の海にだって入れたのに、わたしの夢を奪うなんて！', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: 'あなたには海の藻屑になってもらうわ！', showEnemy: 'unlock_mermaidea' }
+                    ]
+                },
+                {
+                    text: '昨日はカレイの煮つけを食べました',
+                    lines: [
+                        { type: 'line', s: 'me', t: 'お魚ちゃんを食べたの！？', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: 'わたしの愛しいお魚ちゃんを食べるなんて…しかも煮つけ！？', showEnemy: 'unlock_mermaidea' },
+                        { type: 'line', s: 'me', t: '許さない…渦潮に呑まれて消えてもらうわ！', showEnemy: 'unlock_mermaidea' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_mermaidea', bgKey: 'mermaidea' },
+
+        // ラボ
+        { type: 'bg', key: 'veneno', chapter: '～ラボ～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '嫌な感じの薬品の匂いだ…でもここに、毒性鉱物の化物がいるらしいからな…' },
+        { type: 'line', s: 'v', t: 'ちょっとちょっと！勝手に入ってきてどうしたの？', showEnemy: 'unlock_veneno' },
+        { type: 'line', s: 'v', t: 'もしかして、元の世界に帰してやるとかそんな感じ？', showEnemy: 'unlock_veneno' },
+        { type: 'line', s: 'v', t: 'やだー！俺ここが気に入っちゃったし！', showEnemy: 'unlock_veneno' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '話が早いな。とっとと帰れ！',
+                    lines: [
+                        { type: 'line', s: 'v', t: 'やだね！', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: '今度俺の弟も連れてくる予定なんだから…', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: '悪い子のお前にはちょっとだけ眠ってもらっちゃうにょん！', showEnemy: 'unlock_veneno' }
+                    ]
+                },
+                {
+                    text: '喋り方キモ！！',
+                    lines: [
+                        { type: 'line', s: 'v', t: 'えぇ！？俺キモい！？', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: 'あーー傷ついた！今からめっちゃ泣くよ！？', showEnemy: 'unlock_veneno' },
+                        { type: 'line', s: 'v', t: 'ぴえ～～ん（TT）', showEnemy: 'unlock_veneno' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_veneno', bgKey: 'veneno' },
+
+        // メルヘンの国
+        { type: 'bg', key: 'macaron', chapter: '～メルヘンの国～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'なんだかゆめかわな空間に来てしまったが…ここにいる魔法少女を探さないとだな' },
+        { type: 'line', s: 'ma', t: 'おっすおっす！', showEnemy: 'unlock_macaron' },
+        { type: 'line', s: 'ma', t: 'あたしは魔法少女のまかろん！こっちはオウムのフジ2ごうだよ', showEnemy: 'unlock_macaron' },
+        { type: 'line', s: 'ma', t: 'さあフジ2ごう、あいさつしな', showEnemy: 'unlock_macaron' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '魔法少女め！書に帰ってもらう！',
+                    lines: [
+                        { type: 'line', s: 'ma', t: 'え"ぇ"！？なんか急展開すぎね！？', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'あたしのパワーをなめてたらあかんからね！', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'いざ、生き残りをかけた戦いじゃあ！！', showEnemy: 'unlock_macaron' }
+                    ]
+                },
+                {
+                    text: 'そのオウム、触ってもいいか？',
+                    lines: [
+                        { type: 'line', s: 'ma', t: 'いいけど、フジ2ごう結構重いよ？', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'あんたじゃ腕折れると思うけど…', showEnemy: 'unlock_macaron' },
+                        { type: 'line', s: 'ma', t: 'んじゃわかった！あたしと勝負して、勝ったらフジ2ごうを触ってもいいよ！', showEnemy: 'unlock_macaron' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_macaron', bgKey: 'macaron' },
+
+        // だねやんマート
+        { type: 'bg', key: 'otane', chapter: '～だねやんマート～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '少し疲れたから、コンビニで一休みするか…' },
+        { type: 'line', s: 'o', t: 'あ、どうも', showEnemy: 'unlock_otane' },
+        { type: 'line', s: 'o', t: 'だねやんがお世話になったらしいですやん', showEnemy: 'unlock_otane' },
+        { type: 'line', s: 'o', t: 'なんかほんとすみません', showEnemy: 'unlock_otane' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: '最初のカエルの仲間か？',
+                    lines: [
+                        { type: 'line', s: 'o', t: 'あ、一応友達です', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'おたねのことも書に帰してくれるんですか？', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'あ、でもなんか流れ的に…バトルします？', showEnemy: 'unlock_otane' }
+                    ]
+                },
+                {
+                    text: 'カエルよりずいぶんまともそうだな…',
+                    lines: [
+                        { type: 'line', s: 'o', t: 'まあ、そうでしょうね', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'だねやんがハジけすぎではある', showEnemy: 'unlock_otane' },
+                        { type: 'line', s: 'o', t: 'とりあえずバトルでもします…？', showEnemy: 'unlock_otane' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'unlock_otane', bgKey: 'otane' },
+
+        // 横断歩道前
+        { type: 'bg', key: 'kagi', chapter: '～横断歩道前～', hideEnemy: true },
+        { type: 'line', s: 'player', t: '首なしの警官がいるって、本当ならかなり怖いが…' },
+        { type: 'line', s: 'k', t: '交通安全…交通安全…', showEnemy: 'default_kagi' },
+        { type: 'line', s: 'k', t: '子供大事…安全下校…', showEnemy: 'default_kagi' },
+        { type: 'line', s: 'k', t: '歩行者優先…', showEnemy: 'default_kagi' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'ば、化物！とっとと書に戻れ！',
+                    lines: [
+                        { type: 'line', s: 'k', t: '古文書…？', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '不可能…子供大事…', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '治安維持…危険排除…', showEnemy: 'default_kagi' }
+                    ]
+                },
+                {
+                    text: 'ギャーーっ！！出たぁーー！！',
+                    lines: [
+                        { type: 'line', s: 'k', t: '…？', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '悲鳴…悲鳴…', showEnemy: 'default_kagi' },
+                        { type: 'line', s: 'k', t: '安全安心…心配無用…', showEnemy: 'default_kagi' }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_kagi', bgKey: 'kagi' },
+
+        // 最終決戦：モルガナ
+        { type: 'bg', key: 'morgana', chapter: '～最終決戦～', hideEnemy: true },
+        { type: 'line', s: 'player', t: 'モルガナ！すべての化物を書に帰してきたぞ！' },
+        { type: 'line', s: 'm', t: 'あらぁ！やるじゃなぁい！', showEnemy: 'default_morgana' },
+        { type: 'line', s: 'm', t: 'それじゃあ、最後に…', showEnemy: 'default_morgana', bgm: 'stop' },
+        { type: 'line', s: 'm', t: 'わたくしを倒せたら、あなたを真の英雄として認めてあげるわぁ！', showEnemy: 'default_morgana', morganaNormal: true, bgm: 'serious' },
+        {
+            type: 'choice',
+            options: [
+                {
+                    text: 'な、なにぃいいい！！',
+                    lines: [
+                        { type: 'line', s: 'm', t: '良い反応をするじゃなぁい…', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'この現実世界に出てくる方法を見つけたのも、すべてわたくしの魔法によるものよぉ', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'でも、あまりに皆が暴れるものだから、わたくしが掠れてはいけないと思って…', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'あなたには最初から、邪魔者の排除をお願いしていたのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'さあ、決着をつけようじゃなぁい！', showEnemy: 'default_morgana', morganaNormal: true }
+                    ]
+                },
+                {
+                    text: '予想通りの展開だな',
+                    lines: [
+                        { type: 'line', s: 'm', t: 'な、なんでそんなこと言うのよぉ！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'で、でも、あなたは知らないわぁ、わたくしが現実にやってきた真の理由を！', showEnemy: 'default_morgana', morganaNormal: true },
+                        { type: 'line', s: 'm', t: 'もう知る必要もないけれど…だってあなたは、もうすぐあの世行きだもの！', showEnemy: 'default_morgana', morganaNormal: true }
+                    ]
+                }
+            ]
+        },
+        { type: 'battle', enemyId: 'default_morgana', bgKey: 'morgana' },
+
+        // エンディング
+        { type: 'bg', key: 'morgana', hideEnemy: true, bgm: 'menu' },
+        { type: 'line', s: 'sys', t: 'こうして、英雄[名前]によって、古文書の化物たちは皆、書の世界へと帰り…', bgm: 'menu' },
+        { type: 'line', s: 'sys', t: '再び世界の均衡は保たれたのであった！\nめでたしめでたし！', bgm: 'menu' },
+        { type: 'credits' }
+    ];
 }
 
-function getSlotLabel(idx) {
-    if (isMultiMode) return idx === 0 ? '1P (HOST)' : (multiConnected[idx] ? `${idx + 1}P` : `CPU${idx}`);
-    return idx === 0 ? '1P' : `CPU${idx}`;
-}
+function updateStorySprites(enemyId) {
+    const pSprite = document.getElementById('story-player-sprite');
+    const eSprite = document.getElementById('story-enemy-sprite');
 
-function renderSelectScreen() {
-    if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
-    document.getElementById('multi-room-badge')?.classList.toggle('hidden', !isMultiMode);
-    document.getElementById('solo-count-bar')?.classList.toggle('hidden', isMultiMode);
-    document.getElementById('btn-ready-toggle')?.classList.toggle('hidden', !isMultiMode);
-    if (isMultiMode) {
-        const codeEl = document.getElementById('multi-room-code-text');
-        if (codeEl) codeEl.textContent = multiRoomCode || '-----';
+    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    pSprite.onerror = () => {
+        pSprite.onerror = null;
+        pSprite.src = getFallbackFighterImage(pData);
+    };
+    pSprite.src = pData.image;
+    pSprite.style.transform = 'scaleX(1)';
+
+    if (!enemyId) {
+        eSprite.onload = null;
+        eSprite.onerror = null;
+        eSprite.classList.add('hidden');
+        eSprite.removeAttribute('src');
+        eSprite.removeAttribute('data-src');
+        currentStoryEnemyId = null;
+        return;
+    }
+    const eData = fighterRoster.find(f => f.id === enemyId);
+    if (!eData) {
+        eSprite.onload = null;
+        eSprite.onerror = null;
+        eSprite.classList.add('hidden');
+        eSprite.removeAttribute('src');
+        eSprite.removeAttribute('data-src');
+        currentStoryEnemyId = null;
+        return;
     }
 
-    document.querySelectorAll('.slot-btn').forEach(btn => {
-        const idx = Number(btn.dataset.slot);
-        const wClass = idx === 0 ? 'w-[78px]' : 'w-[68px]';
-        if (idx >= battlePlayerCount) {
-            btn.className = `slot-btn invisible pointer-events-none ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
-            return;
+    let spriteSrc = eData.image;
+    let transformStyle = 'scaleX(-1)';
+    if (enemyId === 'default_morgana') {
+        if (!morganaUseNormalSprite && eData.appealImage) {
+            spriteSrc = eData.appealImage;
+            transformStyle = 'scaleX(1)';
+        } else {
+            spriteSrc = eData.image;
+            transformStyle = 'scaleX(-1)';
         }
-        const label = getSlotLabel(idx);
-        const activeIdx = isMultiMode ? mySlotIndex : selectingSlot;
-        btn.className = activeIdx === idx
-            ? `slot-btn ${wClass} px-1.5 py-1 rounded-lg ${getSlotColors(idx).btn} whitespace-nowrap`
-            : `slot-btn ${wClass} px-1.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400 whitespace-nowrap`;
-        btn.textContent = label;
-    });
-
-    const grid = document.getElementById('select-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    const randCard = document.createElement('button');
-    randCard.type = 'button';
-    randCard.className = 'relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center justify-center gap-1 transition hover:scale-[1.03]';
-    randCard.innerHTML = `
-        <div class="w-full h-20 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div>
-        <div class="font-black text-xs text-slate-900">おまかせ</div>
-        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900 border border-slate-600">RANDOM</span>
-    `;
-    randCard.addEventListener('click', () => {
-        const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
-        selectedSlotIds[targetSlot] = 'RANDOM';
-        if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
-        renderSelectScreen();
-    });
-    grid.appendChild(randCard);
-
-    fighterRoster.forEach(f => {
-        const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
-        const badges = [];
-        for (let s = 0; s < battlePlayerCount; s++) {
-            if (selectedSlotIds[s] === f.id) badges.push(`<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${getSlotColors(s).badge}">${getSlotLabel(s)}</span>`);
-        }
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `relative bg-white border-4 border-slate-800 rounded-2xl p-2 flex flex-col items-center gap-1 transition hover:scale-[1.03] ${selectedSlotIds[0] === f.id ? 'select-card-active-p1' : ''} ${selectedSlotIds[1] === f.id ? 'select-card-active-p2' : ''}`;
-        card.innerHTML = `
-            <div class="absolute top-1 left-1 flex gap-0.5 flex-wrap">${badges.join('')}</div>
-            <div class="w-full h-20 bg-checker rounded-xl border border-slate-300 flex items-center justify-center overflow-hidden">
-                <img src="${f.image}" class="w-full h-full object-contain">
-            </div>
-            <div class="font-black text-xs text-slate-900 truncate w-full text-center">${f.name}</div>
-            <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${tInfo.badge}">${tInfo.label}</span>
-        `;
-        const img = card.querySelector('img');
-        img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
-        card.addEventListener('click', () => {
-            const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
-            selectedSlotIds[targetSlot] = f.id;
-            if (targetSlot === 0) { selectedP1Id = f.id; playerData = f; }
-            if (!isMultiMode && selectingSlot + 1 < battlePlayerCount) selectingSlot += 1;
-            renderSelectScreen();
-        });
-        grid.appendChild(card);
-    });
-
-    const panel = document.getElementById('selected-slots-panel');
-    if (!panel) return;
-    panel.className = `flex-1 grid gap-2 ${battlePlayerCount === 4 ? 'grid-cols-4' : 'grid-cols-2'}`;
-    panel.innerHTML = '';
-    for (let s = 0; s < battlePlayerCount; s++) {
-        const col = getSlotColors(s);
-        const slotVal = selectedSlotIds[s];
-        const isRandom = slotVal === 'RANDOM';
-        const fData = isRandom ? null : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
-        const box = document.createElement('button');
-        box.type = 'button';
-        box.className = `bg-gradient-to-br ${col.card} rounded-2xl border-4 ${selectingSlot === s ? 'border-amber-300' : 'border-white'} p-2 flex items-center gap-2 text-white shadow-lg text-left min-w-0`;
-        box.innerHTML = `
-            <div class="${battlePlayerCount === 4 ? 'w-14 h-14' : 'w-20 h-20'} bg-checker rounded-xl border-2 border-white flex-shrink-0 overflow-hidden flex items-center justify-center">
-                ${isRandom ? '<span class="font-arcade text-3xl text-slate-900">？</span>' : `<img src="${fData.image}" class="w-full h-full object-contain">`}
-            </div>
-            <div class="min-w-0 flex-1">
-                <span class="text-[10px] font-black bg-white ${col.text} inline-block px-1.5 py-0.5 rounded-full">${getSlotLabel(s)}</span>
-                <div class="font-arcade ${battlePlayerCount === 4 ? 'text-xs' : 'text-lg'} truncate">${isRandom ? 'おまかせ' : fData.name}</div>
-            </div>
-        `;
-        const bImg = box.querySelector('img');
-        if (bImg && fData) bImg.onerror = () => { bImg.onerror = null; bImg.src = getFallbackFighterImage(fData); };
-        box.addEventListener('click', () => { if (!isMultiMode) { selectingSlot = s; renderSelectScreen(); } });
-        panel.appendChild(box);
     }
-}
 
-let stageCardsBuilt = false;
-function renderStageSelectScreen() {
-    const grid = document.getElementById('stage-select-grid');
-    if (!grid) return;
-    if (!stageCardsBuilt) {
-        stageCardsBuilt = true;
-        grid.innerHTML = '';
-        const randCard = document.createElement('button');
-        randCard.type = 'button';
-        randCard.dataset.stageKey = 'RANDOM';
-        randCard.className = 'stage-card relative bg-gradient-to-br from-amber-100 to-orange-100 border-4 rounded-2xl p-2 flex flex-col items-center justify-center gap-1.5 transition border-slate-800';
-        randCard.innerHTML = `<div class="w-full h-24 bg-white/80 rounded-xl border-2 border-dashed border-slate-500 flex items-center justify-center font-arcade text-5xl text-slate-800">？</div><div class="font-black text-xs text-slate-900">おまかせ</div>`;
-        randCard.addEventListener('click', () => { selectedStageKey = 'RANDOM'; renderStageSelectScreen(); });
-        grid.appendChild(randCard);
+    const isSameSprite = (currentStoryEnemyId === enemyId && eSprite.getAttribute('data-src') === spriteSrc);
+    currentStoryEnemyId = enemyId;
+    eSprite.style.transform = transformStyle;
 
-        Object.entries(STAGE_BG_FILES).forEach(([key, label]) => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.dataset.stageKey = key;
-            card.className = 'stage-card relative bg-white border-4 rounded-2xl p-2 flex flex-col items-center gap-1.5 transition border-slate-800';
-            card.innerHTML = `<div class="w-full h-24 rounded-xl border border-slate-300 bg-cover bg-center" style="background-image: ${STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan};"></div><div class="font-black text-xs text-slate-900 truncate w-full text-center">${label}</div>`;
-            const thumb = card.querySelector('div');
-            loadStageBgImage(key, (img) => { thumb.style.backgroundImage = `url("${img.src}")`; });
-            card.addEventListener('click', () => { selectedStageKey = key; renderStageSelectScreen(); });
-            grid.appendChild(card);
-        });
-    }
-    const nameEl = document.getElementById('selected-stage-name');
-    const thumbEl = document.getElementById('selected-stage-thumb');
-    if (selectedStageKey === 'RANDOM') {
-        if (nameEl) nameEl.textContent = 'おまかせ（ランダム）';
-        if (thumbEl) { thumbEl.style.backgroundImage = 'none'; thumbEl.textContent = '？'; }
+    if (!isSameSprite) {
+        eSprite.classList.add('hidden');
+        eSprite.onload = () => {
+            if (eSprite.getAttribute('data-src') === spriteSrc) {
+                eSprite.classList.remove('hidden');
+            }
+        };
+        eSprite.onerror = () => {
+            eSprite.onerror = null;
+            eSprite.src = getFallbackFighterImage(eData);
+            eSprite.classList.remove('hidden');
+        };
+        eSprite.setAttribute('data-src', spriteSrc);
+        eSprite.src = spriteSrc;
     } else {
-        if (nameEl) nameEl.textContent = STAGE_BG_FILES[selectedStageKey] || selectedStageKey;
-        if (thumbEl) {
-            thumbEl.textContent = '';
-            thumbEl.style.backgroundImage = stageBgCache[selectedStageKey]
-                ? `url("${stageBgCache[selectedStageKey].src}")`
-                : (STORY_BG_STYLES[selectedStageKey] || STORY_BG_STYLES.daneyan);
-        }
+        eSprite.classList.remove('hidden');
     }
 }
 
-// ==================== ストーリーモード ====================
 function startStoryMode() {
     isStoryMode = true;
     isStoryBattle = false;
     isMultiMode = false;
+    morganaUseNormalSprite = false;
+    pendingStoryUnlocks = [];
+    storyQueue = buildStoryQueue();
     storyStep = 0;
-    storyQueue = [
-        { type: 'prologue' },
-        { type: 'bg', key: 'morgana', chapter: '～はじまり～' },
-        { type: 'line', s: 'm', t: '大変よ！古文書に描かれていた化物たちが逃げ出してしまったの！' },
-        { type: 'line', s: 'm', t: 'まずは「たねがえる平原」に行って、だねやんを止めてちょうだい！' },
-        { type: 'bg', key: 'daneyan', chapter: '～たねがえる平原～' },
-        { type: 'line', s: 'da', t: 'けろけろ！営業妨害すんなぴ！' },
-        { type: 'battle', enemyId: 'default_daneyan', bgKey: 'daneyan' },
-        { type: 'credits' }
-    ];
+    currentStoryBgKey = null;
+    document.getElementById('story-chapter-badge').classList.add('hidden');
+    document.getElementById('story-prologue-overlay').classList.add('hidden');
+    updateStorySprites(null);
     showScreen('screen-story');
     advanceStory();
+}
+
+function openStoryPrebattle(enemyId, bgKey) {
+    const enemy = fighterRoster.find(f => f.id === enemyId) || fighterRoster[0];
+    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+    const tInfo = FIGHTER_TYPES[enemy.type] || FIGHTER_TYPES.punch;
+
+    currentStoryEnemyId = enemyId;
+    currentBattleBgKey = bgKey;
+
+    document.getElementById('prebattle-title').textContent = `${enemy.name} をたおせ！`;
+    document.getElementById('prebattle-player-name').textContent = pData.name;
+    const pImg = document.getElementById('prebattle-player-img');
+    pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); };
+    pImg.src = pData.image;
+
+    const eImg = document.getElementById('prebattle-enemy-img');
+    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(enemy); };
+    eImg.src = enemy.image;
+
+    const typeBadge = document.getElementById('prebattle-enemy-type');
+    typeBadge.textContent = `${tInfo.label}タイプ`;
+    typeBadge.className = `inline-block font-arcade text-base px-4 py-1 rounded-xl border-2 border-slate-900 ${tInfo.badge}`;
+
+    document.getElementById('prebattle-val-hp').textContent = enemy.hp;
+    document.getElementById('prebattle-val-atk').textContent = enemy.atk;
+    document.getElementById('prebattle-val-spd').textContent = enemy.spd || 100;
+    document.getElementById('prebattle-bar-hp').style.width = `${Math.min(100, (enemy.hp / 150) * 100)}%`;
+    document.getElementById('prebattle-bar-atk').style.width = `${Math.min(100, (enemy.atk / 150) * 100)}%`;
+    document.getElementById('prebattle-bar-spd').style.width = `${Math.min(100, ((enemy.spd || 100) / 150) * 100)}%`;
+
+    document.getElementById('prebattle-enemy-desc').textContent = FIGHTER_LORE[enemy.id] || tInfo.desc;
+
+    showScreen('screen-story-prebattle');
 }
 
 function advanceStory() {
@@ -2085,75 +2119,116 @@ function advanceStory() {
         showScreen('screen-title');
         return;
     }
-    const item = storyQueue[storyStep++];
-    const prologue = document.getElementById('story-prologue-overlay');
-    if (item.type === 'prologue') {
-        BGM.play('serious');
-        prologue?.classList.remove('hidden');
-        return;
-    }
-    prologue?.classList.add('hidden');
+    const item = storyQueue[storyStep];
+    storyStep += 1;
+
     if (item.type === 'bg') {
         applyStoryBackground(item.key);
-        BGM.play('story');
-        const badge = document.getElementById('story-chapter-badge');
-        if (badge && item.chapter) { badge.textContent = item.chapter; badge.classList.remove('hidden'); }
+        if (item.bgm === 'stop') BGM.stop();
+        else if (item.bgm) BGM.play(item.bgm);
+        else BGM.play('story');
+        const ch = document.getElementById('story-chapter-badge');
+        if (item.chapter) {
+            ch.textContent = item.chapter;
+            ch.classList.remove('hidden');
+        } else {
+            ch.classList.add('hidden');
+        }
+        if (item.hideEnemy) updateStorySprites(null);
         advanceStory();
         return;
     }
-    if (item.type === 'line') {
-        const sp = STORY_SPEAKERS[item.s] || STORY_SPEAKERS.sys;
-        document.getElementById('story-speaker').textContent = sp.label;
-        document.getElementById('story-text').textContent = item.t;
-        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
-        const pImg = document.getElementById('story-player-sprite');
-        if (pImg) { pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); }; pImg.src = pData.image; }
-        const eImg = document.getElementById('story-enemy-sprite');
-        if (eImg) {
-            if (sp.id) {
-                const eData = fighterRoster.find(f => f.id === sp.id);
-                if (eData) {
-                    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(eData); };
-                    eImg.src = eData.image;
-                    eImg.classList.remove('hidden');
-                }
-            } else {
-                eImg.classList.add('hidden');
-            }
-        }
+
+    if (item.type === 'prologue') {
+        BGM.play('serious');
+        const pOverlay = document.getElementById('story-prologue-overlay');
+        pOverlay.classList.remove('hidden');
+        ['prologue-line-1', 'prologue-line-2', 'prologue-line-3', 'prologue-next-hint'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('prologue-line');
+            void el.offsetWidth;
+            el.classList.add('prologue-line');
+        });
         return;
     }
+
+    if (item.type === 'create') {
+        document.getElementById('story-prologue-overlay').classList.add('hidden');
+        storyReturnToStory = true;
+        storyReturnToPrebattle = false;
+        editingFighterId = null;
+        showScreen('screen-creator');
+        showToast('キミの英雄をつくろう！');
+        return;
+    }
+
     if (item.type === 'battle') {
         openStoryPrebattle(item.enemyId, item.bgKey);
         return;
     }
+
     if (item.type === 'credits') {
+        markStoryCleared();
+        unlockTitle('story_clear');
         showScreen('screen-credits');
         const cEl = document.getElementById('credits-content');
-        cEl?.classList.remove('credits-roll', 'hidden');
-        void cEl?.offsetWidth;
-        cEl?.classList.add('credits-roll');
+        const fEl = document.getElementById('credits-final-msg');
+        cEl.classList.remove('credits-roll', 'hidden');
+        fEl.classList.add('hidden');
+        fEl.classList.remove('credits-final-show');
+        void cEl.offsetWidth;
+        cEl.classList.add('credits-roll');
+        cEl.onanimationend = () => {
+            cEl.classList.add('hidden');
+            fEl.classList.remove('hidden');
+            void fEl.offsetWidth;
+            fEl.classList.add('credits-final-show');
+        };
+        return;
     }
-}
 
-function openStoryPrebattle(enemyId, bgKey) {
-    const enemy = fighterRoster.find(f => f.id === enemyId) || fighterRoster[0];
-    const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
-    currentStoryEnemyId = enemyId;
-    currentBattleBgKey = bgKey;
-    document.getElementById('prebattle-title').textContent = `${enemy.name} をたおせ！`;
-    document.getElementById('prebattle-player-name').textContent = pData.name;
-    const pImg = document.getElementById('prebattle-player-img');
-    pImg.onerror = () => { pImg.onerror = null; pImg.src = getFallbackFighterImage(pData); };
-    pImg.src = pData.image;
-    const eImg = document.getElementById('prebattle-enemy-img');
-    eImg.onerror = () => { eImg.onerror = null; eImg.src = getFallbackFighterImage(enemy); };
-    eImg.src = enemy.image;
-    document.getElementById('prebattle-val-hp').textContent = enemy.hp;
-    document.getElementById('prebattle-val-atk').textContent = enemy.atk;
-    document.getElementById('prebattle-val-spd').textContent = enemy.spd || 100;
-    document.getElementById('prebattle-enemy-desc').textContent = FIGHTER_LORE[enemy.id] || '';
-    showScreen('screen-story-prebattle');
+    if (item.type === 'choice') {
+        const choicesEl = document.getElementById('story-choices');
+        choicesEl.innerHTML = '';
+        choicesEl.classList.remove('hidden');
+        document.getElementById('story-next-hint').classList.add('hidden');
+        item.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-arcade w-full max-w-lg bg-amber-300 hover:bg-amber-200 text-slate-900 font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl border-4 border-slate-900 shadow-xl';
+            btn.textContent = `→ ${opt.text}`;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                choicesEl.classList.add('hidden');
+                document.getElementById('story-next-hint').classList.remove('hidden');
+                storyQueue.splice(storyStep, 0, ...opt.lines);
+                advanceStory();
+            });
+            choicesEl.appendChild(btn);
+        });
+        return;
+    }
+
+    if (item.type === 'line') {
+        if (item.bgm === 'stop') {
+            BGM.stop();
+        } else if (item.bgm) {
+            BGM.play(item.bgm);
+        }
+        if (item.morganaNormal) {
+            morganaUseNormalSprite = true;
+        }
+        if (item.showEnemy) {
+            updateStorySprites(item.showEnemy);
+        } else {
+            updateStorySprites(currentStoryEnemyId);
+        }
+        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+        const spInfo = STORY_SPEAKERS[item.s] || STORY_SPEAKERS.sys;
+        document.getElementById('story-speaker').textContent = spInfo.label.replace('[名前]', pData.name);
+        document.getElementById('story-text').textContent = item.t.replaceAll('[名前]', pData.name);
+    }
 }
 
 // ==================== ファイター作成エディタ最小初期化 ====================
@@ -2417,6 +2492,24 @@ window.addEventListener('keydown', (e) => {
         p1.onGround = false;
         p1.jumpsLeft--;
         SoundFX.playJump();
+        return;
+    }
+    // ストーリーモード中：Space / Enter でプロローグ・会話を進める
+    const storyScreen = document.getElementById('screen-story');
+    if (isStoryMode && storyScreen && !storyScreen.classList.contains('hidden')) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            if (e.repeat) return;
+            const choicesEl = document.getElementById('story-choices');
+            if (choicesEl && !choicesEl.classList.contains('hidden') && choicesEl.children.length > 0) {
+                return;
+            }
+            const prologue = document.getElementById('story-prologue-overlay');
+            if (prologue && !prologue.classList.contains('hidden')) {
+                prologue.classList.add('hidden');
+            }
+            advanceStory();
+        }
     }
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
