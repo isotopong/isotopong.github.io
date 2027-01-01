@@ -1496,6 +1496,14 @@ function isStoryCleared() {
     return true;
 }
 
+function guardStoryClear() {
+    if (!isStoryCleared()) {
+        showToast('まずはストーリーモードをクリアしてね！');
+        return false;
+    }
+    return true;
+}
+
 function markStoryCleared() {
     try {
         localStorage.setItem(STORY_CLEARED_KEY, '1');
