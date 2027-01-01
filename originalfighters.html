@@ -1528,6 +1528,7 @@ let multiConnected = [true, false, false, false];
 let multiRemovedSlots = [false, false, false, false];
 let multiProfiles = [null, null, null, null];
 let multiRematchReady = [false, false, false, false];
+let resolvedSlotIds = null;
 let multiInputs = [{}, {}, {}, {}];
 let multiSyncTimer = 0;
 let multiInputTimer = 0;
@@ -2449,7 +2450,7 @@ function areAllMultiPlayersReady() {
 
 function updateSelectSlotButtons() {
     document.getElementById('multi-room-badge').classList.toggle('hidden', !isMultiMode);
-    document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode && !isRoomHost);
+    document.getElementById('solo-count-bar').classList.toggle('hidden', isMultiMode);
     document.getElementById('btn-ready-toggle').classList.toggle('hidden', !isMultiMode);
     if (isMultiMode) {
         document.getElementById('multi-room-code-text').textContent = multiRoomCode;
@@ -4047,7 +4048,9 @@ function startBattle() {
             activeSlots.push(i);
         }
         activeSlots.forEach((slotIdx, idx) => {
-            const slotVal = selectedSlotIds[slotIdx];
+            const slotVal = (isMultiMode && Array.isArray(resolvedSlotIds) && resolvedSlotIds[slotIdx])
+                ? resolvedSlotIds[slotIdx]
+                : selectedSlotIds[slotIdx];
             const fData = slotVal === 'RANDOM'
                 ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)]
                 : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
@@ -4272,6 +4275,8 @@ function handleMultiMessage(msg, fromConn = null) {
         showScreen('screen-select');
     } else if (msg.type === 'start') {
         if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (Array.isArray(msg.resolvedSlotIds)) resolvedSlotIds = [...msg.resolvedSlotIds];
+        else resolvedSlotIds = null;
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
         if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
         if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
@@ -4299,9 +4304,15 @@ function handleMultiMessage(msg, fromConn = null) {
                 updateRematchButtonUI();
                 if (areAllRematchReady()) {
                     multiRematchReady = [false, false, false, false];
+                    resolvedSlotIds = selectedSlotIds.map(id =>
+                        id === 'RANDOM'
+                            ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
+                            : id
+                    );
                     multiChannel.postMessage({
                         type: 'start',
                         selectedSlotIds,
+                        resolvedSlotIds,
                         battlePlayerCount,
                         multiConnected,
                         multiRemovedSlots,
@@ -4555,7 +4566,7 @@ document.getElementById('btn-creator-back').addEventListener('click', () => {
 
 document.querySelectorAll('.count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        if (isMultiMode && !isRoomHost) return;
+        if (isMultiMode) return;
         battlePlayerCount = Number(btn.dataset.count);
         document.querySelectorAll('.count-btn').forEach(b => {
             const active = Number(b.dataset.count) === battlePlayerCount;
@@ -4608,9 +4619,15 @@ document.getElementById('btn-stage-start-battle').addEventListener('click', () =
         : selectedStageKey;
     currentBattleBgKey = chosenBg;
     if (isMultiMode && multiChannel) {
+        resolvedSlotIds = selectedSlotIds.map(id =>
+            id === 'RANDOM'
+                ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
+                : id
+        );
         multiChannel.postMessage({
             type: 'start',
             selectedSlotIds,
+            resolvedSlotIds,
             battlePlayerCount,
             multiConnected,
             multiRemovedSlots,
@@ -4629,10 +4646,16 @@ document.getElementById('btn-rematch').addEventListener('click', () => {
             updateRematchButtonUI();
             if (areAllRematchReady()) {
                 multiRematchReady = [false, false, false, false];
+                resolvedSlotIds = selectedSlotIds.map(id =>
+                    id === 'RANDOM'
+                        ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
+                        : id
+                );
                 if (multiChannel) {
                     multiChannel.postMessage({
                         type: 'start',
                         selectedSlotIds,
+                        resolvedSlotIds,
                         battlePlayerCount,
                         multiConnected,
                         multiRemovedSlots,
