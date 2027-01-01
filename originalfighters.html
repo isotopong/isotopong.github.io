@@ -116,6 +116,16 @@
 
 <div id="game-frame" class="relative bg-white overflow-hidden shadow-2xl border-4 border-slate-800 rounded-xl">
 
+    <!-- ==================== 0. 起動ローディング画面 ==================== -->
+    <div id="screen-loading" class="fixed inset-0 z-[100] bg-slate-900 flex flex-col items-center justify-center p-6 text-white transition-opacity duration-500">
+        <div class="font-arcade text-4xl sm:text-5xl text-amber-400 mb-2 tracking-wider">激戦！</div>
+        <div class="font-arcade text-2xl sm:text-3xl text-white mb-8">オリジナルファイターズ</div>
+        <div class="w-full max-w-md bg-slate-800 border-4 border-white rounded-full h-7 overflow-hidden p-1 shadow-xl mb-3">
+            <div id="loading-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-300 rounded-full transition-all duration-150" style="width: 0%"></div>
+        </div>
+        <div id="loading-text" class="font-black text-sm text-amber-200 tracking-wider">画像を読み込み中… 0%</div>
+    </div>
+
     <!-- ==================== 1. タイトル画面 ==================== -->
     <div id="screen-title" class="w-full h-full flex items-center justify-center relative overflow-hidden bg-white p-6 md:p-10">
         <!-- 右上プロフィール -->
@@ -3581,7 +3591,7 @@ function renderEncyclopedia() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    fighterRoster.forEach(f => {
+    fighterRoster.filter(f => f.isDefault).forEach(f => {
         const tInfo = FIGHTER_TYPES[f.type] || FIGHTER_TYPES.punch;
         const card = document.createElement('button');
         card.type = 'button';
@@ -4453,9 +4463,86 @@ window.addEventListener('error', (e) => {
     }
 });
 
+// ==================== 起動時プリロード（全画像読み込み） ====================
+const fighterImgCache = {};
+
+function preloadAllAssets() {
+    const tasks = [];
+
+    // 1. ステージ背景画像をすべて読み込む
+    Object.keys(STAGE_BG_FILES).forEach(key => {
+        tasks.push(new Promise((resolve) => {
+            const baseName = STAGE_BG_FILES[key];
+            if (!baseName) { resolve(); return; }
+            const exts = ['.PNG', '.png', '.jpg', '.jpeg'];
+            let idx = 0;
+            const tryNext = () => {
+                if (idx >= exts.length) { resolve(); return; }
+                const img = new Image();
+                img.onload = () => {
+                    stageBgCache[key] = img;
+                    resolve();
+                };
+                img.onerror = () => {
+                    idx++;
+                    tryNext();
+                };
+                img.src = encodeURI(baseName + exts[idx]);
+            };
+            tryNext();
+        }));
+    });
+
+    // 2. デフォルトファイターの通常・アピール画像をすべて読み込む
+    DEFAULT_FIGHTERS.forEach(f => {
+        [f.image, f.appealImage].forEach(src => {
+            if (!src) return;
+            tasks.push(new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    fighterImgCache[src] = img;
+                    resolve();
+                };
+                img.onerror = () => resolve(); // 失敗しても読み込みを止めない
+                img.src = src;
+            }));
+        });
+    });
+
+    const barEl = document.getElementById('loading-bar');
+    const textEl = document.getElementById('loading-text');
+    const loadingScreen = document.getElementById('screen-loading');
+    const total = tasks.length || 1;
+    let done = 0;
+
+    const updateProgress = () => {
+        done++;
+        const pct = Math.min(100, Math.round((done / total) * 100));
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (textEl) textEl.textContent = `画像を読み込み中… ${pct}% (${done}/${total})`;
+    };
+
+    tasks.forEach(p => p.then(updateProgress));
+
+    const finish = () => {
+        if (!loadingScreen || loadingScreen.dataset.finished) return;
+        loadingScreen.dataset.finished = '1';
+        if (barEl) barEl.style.width = '100%';
+        if (textEl) textEl.textContent = '読み込み完了！ 100%';
+        setTimeout(() => {
+            loadingScreen.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => loadingScreen.classList.add('hidden'), 500);
+        }, 250);
+    };
+
+    // 全画像完了、または最大6秒でタイトル画面へ進む
+    Promise.all(tasks).then(finish);
+    setTimeout(finish, 6000);
+}
+
 // 起動（各処理を安全に実行）
-try { preloadAllStageBackgrounds(); } catch (e) { console.warn(e); }
 try { showScreen('screen-title'); } catch (e) { console.error(e); }
+try { preloadAllAssets(); } catch (e) { console.warn(e); }
 </script>
 </body>
 </html>
