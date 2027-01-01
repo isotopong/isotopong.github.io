@@ -1213,6 +1213,14 @@ SDイラストにする都合上省略しているが、実は腕の部分に鱗
 };
 
 // ==================== BGM管理 ====================
+const BGM_FILES = {
+    menu: 'menu.mp3',
+    battle: 'battle.mp3',
+    story: 'story.mp3',
+    serious: 'serious.mp3',
+    credits: 'credits.mp3'
+};
+
 const BGM = {
     volume: 0.35,
     currentKey: null,
@@ -1232,17 +1240,31 @@ const BGM = {
         }
     },
     play(key) {
-        if (this.currentKey === key) return;
+        if (this.currentKey === key && this.audio) {
+            if (this.audio.paused) this.audio.play().catch(() => {});
+            return;
+        }
         this.currentKey = key;
         if (this.audio) {
             this.audio.pause();
+            this.audio.currentTime = 0;
             this.audio = null;
         }
+        const src = BGM_FILES[key];
+        if (!src) return;
+        const audio = new Audio(encodeURI(src));
+        audio.loop = true;
+        audio.volume = this.volume;
+        audio.play().catch(() => {
+            // ブラウザの自動再生制限時は次のクリック/キー入力で unlock() される
+        });
+        this.audio = audio;
     },
     stop() {
         this.currentKey = null;
         if (this.audio) {
             this.audio.pause();
+            this.audio.currentTime = 0;
             this.audio = null;
         }
     },
