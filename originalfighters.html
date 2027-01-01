@@ -691,6 +691,14 @@
                 <div id="ach-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
             </div>
             <div id="achievements-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+            <div id="ach-detail-panel" class="hidden mt-3 bg-slate-50 border-2 border-slate-900 rounded-2xl p-3">
+                <div class="flex items-start justify-between gap-2 mb-1">
+                    <div id="ach-detail-title" class="font-arcade text-base text-slate-900">-</div>
+                    <span id="ach-detail-status" class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0"></span>
+                </div>
+                <div id="ach-detail-text" class="text-xs font-bold text-slate-700 leading-relaxed mb-1.5">-</div>
+                <div id="ach-detail-reward" class="text-xs font-black text-emerald-700">-</div>
+            </div>
         </div>
     </div>
 
@@ -884,36 +892,44 @@ const INITIAL_UPPERS = ['新入りの', '春の', '夏の', '秋の', '冬の'];
 const INITIAL_LOWERS = ['ファイター', 'ガール', 'ボーイ', 'おばあちゃん', 'おじいちゃん'];
 
 const TITLE_UNLOCKS = {
-    story_daneyan: { u: 'やかましい', l: 'カエル', desc: 'ストーリーで だねやん を倒す' },
-    story_mikkii: { u: '小悪魔系の', l: 'ドブネズミ', desc: 'ストーリーで 密忌逝 を倒す' },
-    story_mermaidea: { u: '恋する', l: '魚', desc: 'ストーリーで マーメイディア を倒す' },
-    story_veneno: { u: '天才', l: 'お兄さん', desc: 'ストーリーで ベネノ を倒す' },
-    story_macaron: { u: 'マッチョな', l: '魔法少女', desc: 'ストーリーで まかろん を倒す' },
-    story_otane: { u: 'アルバイト中の', l: '常識人', desc: 'ストーリーで おたね を倒す' },
-    story_kagi: { u: '首なし', l: 'おまわりさん', desc: 'ストーリーで 鈎 を倒す' },
-    story_morgana: { u: '美しい', l: '魔女', desc: 'ストーリーで モルガナ を倒す' },
-    story_clear: { u: '世界を救った', l: '英雄', desc: 'ストーリーモードをクリアする' },
-    create_punch: { u: 'パンチの効いた', l: 'つよいヤツ', desc: 'パンチタイプのファイターを作る' },
-    create_gunner: { u: '凄腕の', l: '狙撃手', desc: 'ガンナータイプのファイターを作る' },
-    create_counter: { u: 'パーリィ', l: 'ピーポー', desc: 'カウンタータイプのファイターを作る' },
-    create_toughness: { u: '鉄壁の', l: 'ガーディアン', desc: 'タフネスタイプのファイターを作る' },
-    create_all: { u: 'なんでもできる', l: 'オールラウンダー', desc: '全4タイプのファイターを作る' },
-    battle_no_move: { u: '動かざること', l: '山のごとし', desc: '一度も動かずに勝利する' },
-    battle_appeal: { u: 'キラキラ', l: 'アイドル', desc: 'バトル中にアピールする' },
-    battle_first_solo: { u: '孤独な', l: 'ゲーマー', desc: 'ひとりでバトるを遊ぶ' },
-    battle_first_multi: { u: '仲良しの', l: '友達', desc: 'みんなでバトるを遊ぶ' },
-    pair_veneno_morgana: { u: '我こそが', l: '変態', desc: 'ベネノとモルガナで対決して勝利' },
-    pair_kagi_macaron: { u: '時をかける', l: 'ファイターたち', desc: '鈎とまかろんで対決して勝利' },
-    pair_daneyan_otane: { u: 'サイレント', l: 'キラー', desc: 'だねやんとおたねで対決して勝利' },
-    pair_mikkii_mermaidea: { u: 'カワイイ担当の', l: 'キメラ', desc: '密忌逝とマーメイディアで対決して勝利' },
-    nick_daneyan: { u: 'だねやんの', l: '先輩', desc: 'ニックネームを「だねやん」にする', secret: true },
-    nick_mikkii: { u: '密忌逝の', l: '下僕', desc: 'ニックネームを「密忌逝」にする', secret: true },
-    nick_mermaidea: { u: 'マーメイディアの', l: '好きな子', desc: 'ニックネームを「マーメイディア」にする', secret: true },
-    nick_veneno: { u: 'ベネノの', l: '実験体', desc: 'ニックネームを「ベネノ」にする', secret: true },
-    nick_macaron: { u: 'まかろんの', l: '親友', desc: 'ニックネームを「まかろん」にする', secret: true },
-    nick_otane: { u: 'おたねの', l: '後輩', desc: 'ニックネームを「おたね」にする', secret: true },
-    nick_kagi: { u: '鈎の', l: '同僚', desc: 'ニックネームを「鈎」にする', secret: true },
-    nick_morgana: { u: 'モルガナの', l: '生贄', desc: 'ニックネームを「モルガナ」にする', secret: true }
+    story_daneyan: { name: 'だねやんの勝ちｨ', u: 'やかましい', l: 'カエル', desc: 'だねやんを倒す' },
+    story_mikkii: { name: 'ちゅう～！', u: '小悪魔系の', l: 'ドブネズミ', desc: '密忌逝を倒す' },
+    story_mermaidea: { name: 'お魚ちゃんと仲良し！', u: '恋する', l: '魚', desc: 'マーメイディアを倒す' },
+    story_veneno: { name: 'そんな顔しないでよ～', u: '天才', l: 'お兄さん', desc: 'ベネノを倒す' },
+    story_macaron: { name: 'アォー！(フジ2ごうによる挨拶)', u: 'マッチョな', l: '魔法少女', desc: 'まかろんを倒す' },
+    story_otane: { name: 'だねやんがすみません', u: 'アルバイト中の', l: '常識人', desc: 'おたねを倒す' },
+    story_kagi: { name: '交通安全…', u: '首なし', l: 'おまわりさん', desc: '鈎を倒す' },
+    story_morgana: { name: '魔女様と呼んで？', u: '美しい', l: '魔女', desc: 'モルガナを倒す' },
+    story_clear: { name: '世界の均衡をたもつｯ！', u: '世界を救った', l: '英雄', desc: 'ストーリーモードをクリアする' },
+    create_punch: { name: '鉄拳制裁！', u: 'パンチの効いた', l: 'つよいヤツ', desc: 'パンチタイプのファイターを一人作る（ストーリーモードは除く）' },
+    create_gunner: { name: '銃弾は2発', u: '凄腕の', l: '狙撃手', desc: 'ガンナータイプのファイターを一人作る（ストーリーモードは除く）' },
+    create_counter: { name: '攻撃は最大の防御', u: 'パーリィ', l: 'ピーポー', desc: 'カウンタータイプのファイターを一人作る（ストーリーモードは除く）' },
+    create_toughness: { name: '充電完了！', u: '鉄壁の', l: 'ガーディアン', desc: 'タフネスタイプのファイターを一人作る（ストーリーモードは除く）' },
+    create_all: { name: '最強に見える', u: 'なんでもできる', l: 'オールラウンダー', desc: 'すべてのタイプのファイターを作る（ストーリーモードは除く）' },
+    battle_no_move: { name: '武田信玄', u: '動かざること', l: '山のごとし', desc: '一度も動かず勝利（A、D、シフトキーを押さない、モードは問わない）' },
+    battle_appeal: { name: 'ファンサあざす！！', u: 'キラキラ', l: 'アイドル', desc: 'アピールをする' },
+    battle_first_solo: { name: 'ひとりでできるもん', u: '孤独な', l: 'ゲーマー', desc: '初めてひとりでバトルをする' },
+    battle_first_multi: { name: '三人寄れば大喧嘩', u: '仲良しの', l: '友達', desc: '初めてマルチプレイをする' },
+    pair_veneno_morgana: { name: '1000年続く呪い', u: '我こそが', l: '変態', hint: '誰かに執着している者同士を戦わせてみよう', desc: 'ベネノでモルガナを倒すorモルガナでベネノを倒す（モードは問わない）', secret: true },
+    pair_kagi_macaron: { name: '曲げなかった志', u: '時をかける', l: 'ファイターたち', hint: '最古参と最新参のファイターたちを戦わせてみよう', desc: '鈎でまかろんを倒すorまかろんで鈎を倒す', secret: true },
+    pair_daneyan_otane: { name: '二人合わせておたねやんです', u: 'サイレント', l: 'キラー', hint: '仲良しの友達同士を戦わせてみよう', desc: 'だねやんでおたねを倒すorおたねでだねやんを倒す', secret: true },
+    pair_mikkii_mermaidea: { name: '可愛い枠は譲れない', u: 'カワイイ担当の', l: 'キメラ', hint: '二つの生物の特徴を持つファイターたちを戦わせてみよう', desc: '密忌逝でマーメイディアを倒すorマーメイディアで密忌逝を倒す', secret: true },
+    nick_daneyan: { name: 'サボり中ぴ！', u: 'だねやんの', l: '先輩', hint: 'カエルのふりをするバイトの職業体験をしよう', desc: 'ニックネームを「だねやん」に設定する', secret: true },
+    nick_mikkii: { name: 'ちゅうちゅう(満足)', u: '密忌逝の', l: '下僕', hint: '尊いチンチラと同じ名を賜ろう', desc: 'ニックネームを「密忌逝」に設定する', secret: true },
+    nick_mermaidea: { name: 'わたしにも尾びれがあれば…', u: 'マーメイディアの', l: '好きな子', hint: '気になるあの魚の名前を消しゴムに書こう', desc: 'ニックネームを「マーメイディア」に設定する', secret: true },
+    nick_veneno: { name: '人間って案外脆いね(・_・)', u: 'ベネノの', l: '実験体', hint: '研究者として人類史に名前を残そう', desc: 'ニックネームを「ベネノ」に設定する', secret: true },
+    nick_macaron: { name: 'フジ2ごう、おすわり！！', u: 'まかろんの', l: '親友', hint: '友達の名前をオウムに教えよう', desc: 'ニックネームを「まかろん」に設定する', secret: true },
+    nick_otane: { name: '胃が痛ぴ', u: 'おたねの', l: '後輩', hint: '苦労人に同情しよう', desc: 'ニックネームを「おたね」に設定する', secret: true },
+    nick_kagi: { name: '安全安心…貴方大事…', u: '鈎の', l: '同僚', hint: 'おまわりさんに名前を教えてもらおう', desc: 'ニックネームを「鈎」に設定する', secret: true },
+    nick_morgana: { name: '可哀想な子…', u: 'モルガナの', l: '生贄', hint: 'グリフォンを食べよう', desc: 'ニックネームを「モルガナ」に設定する', secret: true },
+    nick_flora: { name: 'ここはどこ？', u: '散った', l: '徒花', hint: '弟をこの世界に連れて来よう', desc: 'ニックネームを「フローラ」に設定する', secret: true },
+    nick_muu: { name: 'やっと見つけた', u: '愛しの', l: '坊や', hint: 'この世界に来た真の目的を果たそう', desc: 'ニックネームを「ムゥ」に設定する', secret: true },
+    orig_punch_macaron: { name: 'いっちょかますか', u: '原初の', l: 'オリキャラ', hint: '魔法少女と拳で語ろう', desc: 'パンチタイプのオリジナルファイターでまかろんを倒す（ストーリーモードを除く）', secret: true },
+    nick_omochi_friends: { name: 'お餅フレンズ', u: 'もちもち', l: 'フレンズ', hint: 'だねやんとおたねの友達を呼ぼう', desc: 'ニックネームを「たねこ」「なるお」「たのお」のいずれかに設定する', secret: true },
+    create_hp_150: { name: 'いのちだいじに', u: '間違いない', l: '安牌', hint: 'HPがとても高いファイターをつくろう', desc: 'HPが150のファイターをつくる（ストーリーモードを除く）', secret: true },
+    create_atk_150: { name: '筋肉は裏切らない', u: '突撃する', l: '脳筋', hint: '攻撃がとても強いファイターをつくろう', desc: '攻撃が150のファイターをつくる（ストーリーモードを除く）', secret: true },
+    create_spd_150: { name: '結局足が速いやつがモテる', u: '疾風のごとき', l: 'スプリンター', hint: 'スピードがとても速いファイターをつくろう', desc: 'スピードが150のファイターをつくる（ストーリーモードを除く）', secret: true },
+    create_five: { name: 'お前の絵で救われる人間がいる', u: 'ありがとう', l: '神絵師', hint: 'ファイターを沢山つくろう', desc: 'ファイターを5人作る', secret: true }
 };
 
 function loadProfile() {
@@ -970,13 +986,16 @@ function unlockTitle(key) {
 
 function showUnlockModalIfPending(queue) {
     if (!queue || queue.length === 0) return;
-    const isMany = queue.length >= 2;
+    const keys = queue.slice();
     queue.length = 0;
     const msgEl = document.getElementById('unlock-modal-msg');
     if (msgEl) {
-        msgEl.innerHTML = isMany
-            ? `たくさんの実績を解除しました！<br><span class="text-xl text-amber-600 mt-1 block">二つ名を獲得！</span><span class="text-base font-bold text-slate-700 mt-2 block">プロフィール編集画面で<br>確認してみよう！</span>`
-            : `実績を解除しました！<br><span class="text-xl text-amber-600 mt-1 block">二つ名を獲得！</span><span class="text-base font-bold text-slate-700 mt-2 block">プロフィール編集画面で<br>確認してみよう！</span>`;
+        const namesHtml = keys
+            .map(k => TITLE_UNLOCKS[k] ? `「${TITLE_UNLOCKS[k].name}」` : '')
+            .filter(Boolean)
+            .join('<br>');
+        const header = keys.length >= 2 ? 'たくさんの実績を解除しました！' : '実績を解除しました！';
+        msgEl.innerHTML = `${header}<br><span class="text-lg text-emerald-700 mt-2 block leading-snug">${namesHtml}</span><span class="text-xl text-amber-600 mt-2 block">二つ名を獲得！</span><span class="text-base font-bold text-slate-700 mt-2 block">プロフィール編集画面で<br>確認してみよう！</span>`;
     }
     document.getElementById('story-unlock-modal').classList.remove('hidden');
 }
@@ -990,7 +1009,12 @@ function checkNicknameTitle(nick) {
         'まかろん': 'nick_macaron',
         'おたね': 'nick_otane',
         '鈎': 'nick_kagi',
-        'モルガナ': 'nick_morgana'
+        'モルガナ': 'nick_morgana',
+        'フローラ': 'nick_flora',
+        'ムゥ': 'nick_muu',
+        'たねこ': 'nick_omochi_friends',
+        'なるお': 'nick_omochi_friends',
+        'たのお': 'nick_omochi_friends'
     };
     if (map[nick]) {
         unlockTitle(map[nick]);
@@ -2840,6 +2864,11 @@ document.getElementById('btn-save-fighter').addEventListener('click', () => {
     if (['punch', 'gunner', 'counter', 'toughness'].every(t => playerProfile.createdTypes.includes(t))) {
         unlockTitle('create_all');
     }
+    if (hp === 150) unlockTitle('create_hp_150');
+    if (atk === 150) unlockTitle('create_atk_150');
+    if (spd === 150) unlockTitle('create_spd_150');
+    const customCount = fighterRoster.filter(f => !f.isDefault).length;
+    if (customCount >= 5) unlockTitle('create_five');
     showScreen('screen-fighter-list');
     showUnlockModalIfPending(pendingGeneralUnlocks);
 });
@@ -3588,6 +3617,9 @@ function endBattle(winner) {
         checkPair('default_kagi', 'unlock_macaron', 'pair_kagi_macaron');
         checkPair('default_daneyan', 'unlock_otane', 'pair_daneyan_otane');
         checkPair('default_mikkii', 'unlock_mermaidea', 'pair_mikkii_mermaidea');
+        if (!isStoryBattle && !p1.isDefault && p1.type === 'punch' && defeatedIds.includes('unlock_macaron')) {
+            unlockTitle('orig_punch_macaron');
+        }
     }
 
     if (isStoryBattle && winner === p1) {
@@ -4491,7 +4523,9 @@ document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
 
 function openAchievementsModal() {
     const listEl = document.getElementById('achievements-list');
+    const detailPanel = document.getElementById('ach-detail-panel');
     listEl.innerHTML = '';
+    if (detailPanel) detailPanel.classList.add('hidden');
     const entries = Object.entries(TITLE_UNLOCKS);
     const doneCount = entries.filter(([k]) => playerProfile.unlockedKeys.includes(k)).length;
     document.getElementById('ach-count-done').textContent = doneCount;
@@ -4501,17 +4535,43 @@ function openAchievementsModal() {
     entries.forEach(([key, info]) => {
         const unlocked = playerProfile.unlockedKeys.includes(key);
         const isSecret = Boolean(info.secret) && !unlocked;
-        const card = document.createElement('div');
-        card.className = `rounded-2xl border-2 p-2.5 flex items-start gap-2.5 ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-85'}`;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `text-left w-full rounded-2xl border-2 p-2.5 flex items-center gap-2.5 transition hover:scale-[1.01] ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-90'}`;
         card.innerHTML = `
-            <div class="text-xl leading-none mt-0.5">${unlocked ? '🏆' : (isSecret ? '❓' : '🔒')}</div>
+            <div class="text-xl leading-none shrink-0">${unlocked ? '🏆' : (isSecret ? '❓' : '🔒')}</div>
             <div class="min-w-0 flex-1">
-                <div class="text-xs font-black text-slate-900">${isSecret ? 'シークレット' : info.desc}</div>
-                <div class="text-[11px] font-bold mt-0.5 ${unlocked ? 'text-emerald-700' : 'text-slate-500'}">
-                    二つ名: ${unlocked ? `「${info.u} ${info.l}」` : '？？？ ？？？'}
+                <div class="text-xs font-black text-slate-900 truncate">${info.name}</div>
+                <div class="text-[10px] font-bold mt-0.5 ${unlocked ? 'text-emerald-700' : 'text-slate-500'}">
+                    ${unlocked ? '達成済み（クリックで詳細）' : (isSecret ? '隠し実績（クリックでヒント）' : '未達成（クリックで条件）')}
                 </div>
             </div>
         `;
+        card.addEventListener('click', () => {
+            if (!detailPanel) return;
+            document.getElementById('ach-detail-title').textContent = info.name;
+            const statusEl = document.getElementById('ach-detail-status');
+            if (unlocked) {
+                statusEl.textContent = '達成済み';
+                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-white shrink-0';
+                document.getElementById('ach-detail-text').textContent = `条件：${info.desc}`;
+                document.getElementById('ach-detail-reward').textContent = `獲得した二つ名：「${info.u}　${info.l}」`;
+                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-emerald-700';
+            } else if (isSecret) {
+                statusEl.textContent = '隠し実績';
+                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 shrink-0';
+                document.getElementById('ach-detail-text').textContent = `ヒント：${info.hint}`;
+                document.getElementById('ach-detail-reward').textContent = '獲得する二つ名：？？？　？？？';
+                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-slate-500';
+            } else {
+                statusEl.textContent = '未達成';
+                statusEl.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-300 text-slate-800 shrink-0';
+                document.getElementById('ach-detail-text').textContent = `条件：${info.desc}`;
+                document.getElementById('ach-detail-reward').textContent = '獲得する二つ名：？？？　？？？';
+                document.getElementById('ach-detail-reward').className = 'text-xs font-black text-slate-500';
+            }
+            detailPanel.classList.remove('hidden');
+        });
         listEl.appendChild(card);
     });
     document.getElementById('achievements-modal').classList.remove('hidden');
