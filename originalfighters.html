@@ -4096,6 +4096,53 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
 document.getElementById('btn-to-story').addEventListener('click', () => {
     startStoryMode();
 });
+document.getElementById('btn-to-creator').addEventListener('click', () => {
+    if (!guardStoryClear()) return;
+    showScreen('screen-creator-menu');
+});
+document.getElementById('btn-cmenu-back').addEventListener('click', () => {
+    showScreen('screen-title');
+});
+document.getElementById('btn-cmenu-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false;
+    storyReturnToStory = false;
+    editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-cmenu-list').addEventListener('click', () => {
+    showScreen('screen-fighter-list');
+});
+document.getElementById('btn-list-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false;
+    storyReturnToStory = false;
+    editingFighterId = null;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-list-back').addEventListener('click', () => {
+    showScreen('screen-title');
+});
+document.getElementById('btn-select-back').addEventListener('click', () => {
+    isMultiMode = false;
+    closeMultiNetwork();
+    showScreen('screen-title');
+});
+document.getElementById('btn-story-back').addEventListener('click', () => {
+    isStoryMode = false;
+    showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-back').addEventListener('click', () => {
+    isStoryMode = false;
+    showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
+    storyReturnToPrebattle = true;
+    editingFighterId = selectedP1Id;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-prebattle-start').addEventListener('click', () => {
+    isStoryBattle = true;
+    showScreen('screen-battle');
+});
 document.getElementById('btn-to-multi').addEventListener('click', () => {
     if (!guardStoryClear()) return;
     showScreen('screen-multi-menu');
