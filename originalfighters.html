@@ -116,8 +116,20 @@
 
 <div id="game-frame" class="relative bg-white overflow-hidden shadow-2xl border-4 border-slate-800 rounded-xl">
 
+    <!-- ==================== 0. ローディング画面 ==================== -->
+    <div id="screen-loading" class="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white p-6 z-50 relative">
+        <div class="font-arcade text-3xl sm:text-4xl text-amber-400 tracking-wider mb-6">激戦！オリジナルファイターズ</div>
+        <div class="w-full max-w-md bg-slate-800 border-4 border-white rounded-full h-7 overflow-hidden p-1 shadow-xl mb-3">
+            <div id="loading-bar" class="h-full bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+        </div>
+        <div class="font-arcade text-xl text-white">
+            画像をよみこみ中… <span id="loading-percent" class="text-amber-400">0%</span>
+        </div>
+        <div id="loading-count" class="text-xs font-bold text-slate-300 mt-1.5">0 / 0</div>
+    </div>
+
     <!-- ==================== 1. タイトル画面 ==================== -->
-    <div id="screen-title" class="w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-white p-3">
+    <div id="screen-title" class="hidden w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-white p-3">
         <div class="absolute top-4 right-4 flex gap-2">
             <button type="button" id="btn-open-achievements" class="bg-emerald-100 hover:bg-emerald-200 text-slate-900 font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-sm transition text-sm">
                 🏆 実績
@@ -1448,6 +1460,10 @@ let multiReady = [false, false, false, false];
 let multiConnected = [true, false, false, false];
 let multiRemovedSlots = [false, false, false, false];
 let multiProfiles = [null, null, null, null];
+let multiRematchReady = [false, false, false, false];
+let multiInputs = [{}, {}, {}, {}];
+let multiSyncTimer = 0;
+let multiInputTimer = 0;
 let peer = null;
 let hostConn = null;
 let guestConns = [];
@@ -1497,6 +1513,7 @@ function stopBattleLoop() {
 function showScreen(screenId) {
     if (screenId !== 'screen-battle') stopBattleLoop();
     [
+        'screen-loading',
         'screen-title',
         'screen-multi-menu',
         'screen-creator-menu',
@@ -1520,7 +1537,7 @@ function showScreen(screenId) {
         BGM.play('credits');
     } else if (screenId === 'screen-story') {
         // ストーリー画面のBGMは各シーン側で制御する
-    } else {
+    } else if (screenId !== 'screen-loading') {
         BGM.play('menu');
     }
     if (screenId === 'screen-title') {
@@ -1563,11 +1580,13 @@ function loadStageBgImage(key, onLoad) {
     const baseName = STAGE_BG_FILES[key];
     if (!baseName) return;
     stageBgLoading[key] = onLoad ? [onLoad] : [];
-    const exts = ['.PNG', '.png', '.jpg', '.jpeg'];
+    const exts = ['.PNG', '.png', '.JPG', '.jpg', '.JPEG', '.jpeg'];
     let idx = 0;
     const tryNext = () => {
         if (idx >= exts.length) {
+            const cbs = stageBgLoading[key] || [];
             delete stageBgLoading[key];
+            cbs.forEach(cb => cb(null));
             return;
         }
         const img = new Image();
@@ -1588,6 +1607,59 @@ function loadStageBgImage(key, onLoad) {
 
 function preloadAllStageBackgrounds() {
     Object.keys(STAGE_BG_FILES).forEach(key => loadStageBgImage(key));
+}
+
+function runInitialPreload() {
+    const bar = document.getElementById('loading-bar');
+    const percentEl = document.getElementById('loading-percent');
+    const countEl = document.getElementById('loading-count');
+
+    const tasks = [];
+    DEFAULT_FIGHTERS.forEach(f => {
+        if (f.image) {
+            tasks.push((done) => {
+                const img = new Image();
+                img.onload = done;
+                img.onerror = done;
+                img.src = f.image;
+            });
+        }
+        if (f.appealImage) {
+            tasks.push((done) => {
+                const img = new Image();
+                img.onload = done;
+                img.onerror = done;
+                img.src = f.appealImage;
+            });
+        }
+    });
+    Object.keys(STAGE_BG_FILES).forEach(key => {
+        tasks.push((done) => {
+            loadStageBgImage(key, () => done());
+        });
+    });
+
+    const total = tasks.length || 1;
+    let loaded = 0;
+    const updateProgress = () => {
+        const pct = Math.min(100, Math.round((loaded / total) * 100));
+        if (bar) bar.style.width = `${pct}%`;
+        if (percentEl) percentEl.textContent = `${pct}%`;
+        if (countEl) countEl.textContent = `${loaded} / ${total}`;
+        if (loaded >= total) {
+            setTimeout(() => {
+                showScreen('screen-title');
+            }, 200);
+        }
+    };
+
+    if (countEl) countEl.textContent = `0 / ${total}`;
+    tasks.forEach(task => {
+        task(() => {
+            loaded++;
+            updateProgress();
+        });
+    });
 }
 
 function applyStoryBackground(key) {
@@ -1611,7 +1683,7 @@ function applyStoryBackground(key) {
     const fallback = STORY_BG_STYLES[key] || STORY_BG_STYLES.daneyan;
     swapTo(fallback);
     loadStageBgImage(key, (img) => {
-        if (currentStoryBgKey === key) {
+        if (img && currentStoryBgKey === key) {
             swapTo(`url("${img.src}")`);
         }
     });
@@ -2437,7 +2509,7 @@ function buildStageCardsOnce() {
         `;
         const thumbDiv = card.querySelector('div');
         loadStageBgImage(key, (img) => {
-            thumbDiv.style.backgroundImage = `url("${img.src}")`;
+            if (img) thumbDiv.style.backgroundImage = `url("${img.src}")`;
         });
         card.addEventListener('click', () => {
             if (isMultiMode && !isRoomHost) return;
@@ -2492,7 +2564,7 @@ function renderStageSelectScreen() {
         } else {
             previewThumb.style.backgroundImage = STORY_BG_STYLES[selectedStageKey] || STORY_BG_STYLES.daneyan;
             loadStageBgImage(selectedStageKey, (img) => {
-                previewThumb.style.backgroundImage = `url("${img.src}")`;
+                if (img) previewThumb.style.backgroundImage = `url("${img.src}")`;
             });
         }
         previewName.textContent = STAGE_BG_FILES[selectedStageKey] || selectedStageKey;
@@ -2871,6 +2943,19 @@ window.addEventListener('keydown', (e) => {
 
     keys[e.code] = true;
     if (battleState === 'fight' && p1 && p1.hp > 0) {
+        if (isMultiMode && !isRoomHost) {
+            if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                p1MovedDuringBattle = true;
+            }
+            if (e.code === 'KeyE') {
+                unlockTitle('battle_appeal');
+            }
+            sendGuestAction(e.code);
+            return;
+        }
         if (e.code === 'Space' && p1.jumpsLeft > 0) {
             e.preventDefault();
             p1.vy = -680;
@@ -2908,6 +2993,58 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+function sendGuestAction(code) {
+    if (!isMultiMode || isRoomHost || !multiChannel) return;
+    if (['Space', 'KeyW', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(code)) {
+        multiChannel.postMessage({ type: 'action', slot: mySlotIndex, code });
+    }
+}
+
+function sendGuestInput() {
+    if (!isMultiMode || isRoomHost || !multiChannel) return;
+    multiChannel.postMessage({
+        type: 'input',
+        slot: mySlotIndex,
+        input: {
+            left: Boolean(keys['KeyA']),
+            right: Boolean(keys['KeyD']),
+            special: Boolean(keys['KeyS'] || keys['KeyK'])
+        }
+    });
+}
+
+function handleRemoteAction(slot, code) {
+    const f = fighters.find(item => item.slotIndex === slot);
+    if (!f || f.hp <= 0 || battleState !== 'fight') return;
+    if (code === 'Space' && f.jumpsLeft > 0) {
+        f.vy = -680;
+        f.onGround = false;
+        f.jumpsLeft--;
+        SoundFX.playJump();
+    }
+    if (code === 'KeyW' && f.atkCooldown <= 0) {
+        const target = fighters.find(o => o !== f && o.hp > 0) || p2;
+        f.doNormalAttack(target, f.facing === 1 ? 'right' : 'left');
+    }
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code) && f.atkCooldown <= 0) {
+        const dirMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+        const dir = dirMap[code];
+        if (dir === 'left') f.facing = -1;
+        if (dir === 'right') f.facing = 1;
+        const target = fighters.find(o => o !== f && o.hp > 0) || p2;
+        f.doNormalAttack(target, dir);
+    }
+    if (code === 'KeyE') {
+        f.appealTimer = 0.8;
+        SoundFX.playAppeal();
+    }
+    if ((code === 'ShiftLeft' || code === 'ShiftRight') && f.dashCooldown <= 0) {
+        f.dashTimer = 0.16;
+        f.dashCooldown = 0.9;
+        f.vx = f.facing * (360 + (f.spd - 50) * 5.2);
+    }
+}
+
 function resizeBattleCanvas() {
     battleCanvas.width = battleCanvas.clientWidth || 1280;
     battleCanvas.height = battleCanvas.clientHeight || 720;
@@ -2918,7 +3055,9 @@ function spawnText(x, y, text, color) {
 }
 
 class Fighter {
-    constructor(data, isPlayer, x) {
+    constructor(data, isPlayer, x, slotIndex = 0, isRemote = false) {
+        this.slotIndex = slotIndex;
+        this.isRemote = isRemote;
         this.id = data.id;
         this.isDefault = Boolean(data.isDefault);
         this.tookDamage = false;
@@ -3090,6 +3229,11 @@ class Fighter {
                 if (keys['KeyA']) moveDir = -1;
                 if (keys['KeyD']) moveDir = 1;
                 wantSpecial = Boolean(keys['KeyS'] || keys['KeyK']);
+            } else if (this.isRemote) {
+                const inp = multiInputs[this.slotIndex] || {};
+                if (inp.left) moveDir = -1;
+                if (inp.right) moveDir = 1;
+                wantSpecial = Boolean(inp.special);
             } else {
                 this.aiTimer -= dt;
                 const target = opponent && opponent.hp > 0 ? opponent : null;
@@ -3364,11 +3508,53 @@ function updateHUD() {
     }
 }
 
+function areAllRematchReady() {
+    let connectedCount = 0;
+    for (let i = 0; i < battlePlayerCount; i++) {
+        if (multiConnected[i] && !multiRemovedSlots[i]) {
+            connectedCount++;
+            if (!multiRematchReady[i]) return false;
+        }
+    }
+    return connectedCount >= 2;
+}
+
+function updateRematchButtonUI() {
+    if (!isMultiMode || isStoryBattle) return;
+    const rematchBtn = document.getElementById('btn-rematch');
+    const selectBtn = document.getElementById('btn-result-select');
+    if (rematchBtn) {
+        let readyCount = 0;
+        let totalCount = 0;
+        for (let i = 0; i < battlePlayerCount; i++) {
+            if (multiConnected[i] && !multiRemovedSlots[i]) {
+                totalCount++;
+                if (multiRematchReady[i]) readyCount++;
+            }
+        }
+        rematchBtn.textContent = multiRematchReady[mySlotIndex]
+            ? `✅ 連戦OK (${readyCount}/${totalCount})`
+            : `🔄 連戦に同意 (${readyCount}/${totalCount})`;
+    }
+    if (selectBtn) {
+        selectBtn.disabled = !isRoomHost;
+        selectBtn.classList.toggle('opacity-50', !isRoomHost);
+        selectBtn.textContent = isRoomHost ? '⚔️ ファイター選択へ' : 'ホストの操作待ち';
+    }
+}
+
 function endBattle(winner) {
     if (battleState === 'ended') return;
     battleState = 'ended';
     BGM.stop();
     SoundFX.playFanfare();
+
+    if (isMultiMode && isRoomHost && multiChannel) {
+        multiChannel.postMessage({
+            type: 'end',
+            winnerSlot: winner && typeof winner.slotIndex === 'number' ? winner.slotIndex : -1
+        });
+    }
 
     const titleEl = document.getElementById('result-title');
     const subEl = document.getElementById('result-subtitle');
@@ -3429,6 +3615,8 @@ function endBattle(winner) {
         rematchBtn.classList.remove('hidden');
         rematchBtn.textContent = '🔄 もういちど戦う';
         selectBtn.classList.remove('hidden');
+        selectBtn.disabled = false;
+        selectBtn.classList.remove('opacity-50');
         titleBtn.classList.remove('hidden');
         selectBtn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold py-2.5 rounded-xl border-2 border-sky-400';
 
@@ -3448,6 +3636,10 @@ function endBattle(winner) {
         subEl.textContent =
             winner === 'draw' ? '引き分け！' : winner === p1 ? `🎉 ${p1.name} の勝利！` : `${winner.name} の勝利…`;
         selectBtn.textContent = '⚔️ ファイター選択へ';
+        if (isMultiMode) {
+            multiRematchReady = [false, false, false, false];
+            updateRematchButtonUI();
+        }
     }
 
     setTimeout(() => {
@@ -3456,11 +3648,64 @@ function endBattle(winner) {
     }, 900);
 }
 
+function broadcastBattleState() {
+    if (!isMultiMode || !isRoomHost || !multiChannel) return;
+    multiChannel.postMessage({
+        type: 'state',
+        battleTime,
+        fighters: fighters.map(f => ({
+            slotIndex: f.slotIndex,
+            x: f.x,
+            y: f.y,
+            hp: f.hp,
+            facing: f.facing,
+            attackAnim: f.attackAnim,
+            attackDir: f.attackDir,
+            hurtTimer: f.hurtTimer,
+            appealTimer: f.appealTimer,
+            specialHolding: f.specialHolding,
+            chargeTime: f.chargeTime,
+            punchBoostLevel: f.punchBoostLevel
+        })),
+        bullets: bullets.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })),
+        beams: beams.map(bm => ({ x: bm.x, y: bm.y, dir: bm.dir, len: bm.len, thick: bm.thick, life: bm.life, maxLife: bm.maxLife }))
+    });
+}
+
+function applyBattleState(msg) {
+    if (typeof msg.battleTime === 'number') battleTime = msg.battleTime;
+    if (Array.isArray(msg.fighters)) {
+        msg.fighters.forEach(sf => {
+            const f = fighters.find(item => item.slotIndex === sf.slotIndex);
+            if (!f) return;
+            f.x = sf.x;
+            f.y = sf.y;
+            f.hp = sf.hp;
+            f.facing = sf.facing;
+            f.attackAnim = sf.attackAnim;
+            f.attackDir = sf.attackDir;
+            f.hurtTimer = sf.hurtTimer;
+            f.appealTimer = sf.appealTimer;
+            f.specialHolding = sf.specialHolding;
+            f.chargeTime = sf.chargeTime;
+            f.punchBoostLevel = sf.punchBoostLevel;
+        });
+    }
+    if (Array.isArray(msg.bullets)) bullets = msg.bullets;
+    if (Array.isArray(msg.beams)) beams = msg.beams;
+}
+
 function battleLoop(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
     lastFrameTime = now;
 
-    if (hitstop > 0) {
+    if (isMultiMode && !isRoomHost) {
+        multiInputTimer += dt;
+        if (multiInputTimer >= 0.04) {
+            multiInputTimer = 0;
+            sendGuestInput();
+        }
+    } else if (hitstop > 0) {
         hitstop -= dt;
     } else {
         const activeList = fighters.length ? fighters : [p1, p2].filter(Boolean);
@@ -3517,6 +3762,14 @@ function battleLoop(now) {
         particles = particles.filter(pt => pt.life > 0);
         floatingTexts.forEach(ft => { ft.y -= 36 * dt; ft.life -= dt; });
         floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+        if (isMultiMode && isRoomHost) {
+            multiSyncTimer += dt;
+            if (multiSyncTimer >= 0.04) {
+                multiSyncTimer = 0;
+                broadcastBattleState();
+            }
+        }
     }
 
     bCtx.save();
@@ -3579,18 +3832,22 @@ function startBattle() {
 
     currentBattleBgImg = currentBattleBgKey ? (stageBgCache[currentBattleBgKey] || null) : null;
     if (currentBattleBgKey && !currentBattleBgImg) {
-        loadStageBgImage(currentBattleBgKey, (img) => { currentBattleBgImg = img; });
+        loadStageBgImage(currentBattleBgKey, (img) => { if (img) currentBattleBgImg = img; });
     }
 
     const span = Math.max(200, battleCanvas.width - 200);
     fighters = [];
     eliminatedOrder = [];
+    multiInputs = [{}, {}, {}, {}];
+    multiRematchReady = [false, false, false, false];
+    multiSyncTimer = 0;
+    multiInputTimer = 0;
 
     if (isStoryBattle) {
         const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
         const eData = fighterRoster.find(f => f.id === currentStoryEnemyId) || fighterRoster[1] || fighterRoster[0];
-        p1 = new Fighter(pData, true, 140);
-        p2 = new Fighter(eData, false, battleCanvas.width - 220);
+        p1 = new Fighter(pData, true, 140, 0, false);
+        p2 = new Fighter(eData, false, battleCanvas.width - 220, 1, false);
         fighters = [p1, p2];
     } else {
         const activeSlots = [];
@@ -3604,9 +3861,11 @@ function startBattle() {
                 ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)]
                 : (fighterRoster.find(f => f.id === slotVal) || fighterRoster[0]);
             const fx = 80 + (span * idx) / Math.max(1, activeSlots.length - 1);
-            const f = new Fighter(fData, slotIdx === (isMultiMode ? mySlotIndex : 0), fx);
+            const isLocalPlayer = slotIdx === (isMultiMode ? mySlotIndex : 0);
+            const isRemotePlayer = isMultiMode && multiConnected[slotIdx] && !isLocalPlayer;
+            const f = new Fighter(fData, isLocalPlayer, fx, slotIdx, isRemotePlayer);
             fighters.push(f);
-            if (slotIdx === (isMultiMode ? mySlotIndex : 0)) p1 = f;
+            if (isLocalPlayer) p1 = f;
             else if (!p2) p2 = f;
         });
         if (!p1 && fighters.length > 0) p1 = fighters[0];
@@ -3815,12 +4074,57 @@ function handleMultiMessage(msg, fromConn = null) {
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
         if (msg.stageKey) selectedStageKey = msg.stageKey;
         showScreen('screen-stage-select');
+    } else if (msg.type === 'goto-select') {
+        multiReady = [false, false, false, false];
+        multiRematchReady = [false, false, false, false];
+        isStoryBattle = false;
+        showScreen('screen-select');
     } else if (msg.type === 'start') {
         if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
         if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
         isStoryBattle = false;
         currentBattleBgKey = msg.stageKey || null;
         showScreen('screen-battle');
+    } else if (msg.type === 'input' && isRoomHost) {
+        if (typeof msg.slot === 'number' && msg.input) {
+            multiInputs[msg.slot] = msg.input;
+        }
+    } else if (msg.type === 'action' && isRoomHost) {
+        if (typeof msg.slot === 'number' && msg.code) {
+            handleRemoteAction(msg.slot, msg.code);
+        }
+    } else if (msg.type === 'state' && !isRoomHost) {
+        applyBattleState(msg);
+    } else if (msg.type === 'end' && !isRoomHost) {
+        const w = fighters.find(f => f.slotIndex === msg.winnerSlot) || p2 || p1;
+        endBattle(w);
+    } else if (msg.type === 'rematch-vote') {
+        if (typeof msg.slot === 'number') {
+            multiRematchReady[msg.slot] = Boolean(msg.ready);
+            if (isRoomHost) {
+                multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
+                updateRematchButtonUI();
+                if (areAllRematchReady()) {
+                    multiRematchReady = [false, false, false, false];
+                    multiChannel.postMessage({
+                        type: 'start',
+                        selectedSlotIds,
+                        battlePlayerCount,
+                        multiConnected,
+                        multiRemovedSlots,
+                        stageKey: currentBattleBgKey
+                    });
+                    startBattle();
+                }
+            }
+        }
+    } else if (msg.type === 'rematch-sync' && !isRoomHost) {
+        if (Array.isArray(msg.multiRematchReady)) {
+            multiRematchReady = [...msg.multiRematchReady];
+            updateRematchButtonUI();
+        }
     }
 }
 
@@ -3944,16 +4248,13 @@ document.getElementById('btn-create-room').addEventListener('click', () => {
     const code = generateRoomCode();
     setupHostPeer(code);
 });
-
 document.getElementById('btn-open-join-modal').addEventListener('click', () => {
     document.getElementById('input-room-code').value = '';
     document.getElementById('join-room-modal').classList.remove('hidden');
 });
-
 document.getElementById('btn-join-room-cancel').addEventListener('click', () => {
     document.getElementById('join-room-modal').classList.add('hidden');
 });
-
 document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     const code = document.getElementById('input-room-code').value.trim();
     if (!/^\d{5}$/.test(code)) {
@@ -3972,7 +4273,6 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     showToast(`部屋 ${code} に接続中…`);
     setupGuestPeer(code);
 });
-
 document.getElementById('btn-ready-toggle').addEventListener('click', () => {
     if (!isMultiMode) return;
     multiReady[mySlotIndex] = !multiReady[mySlotIndex];
@@ -4004,6 +4304,7 @@ document.getElementById('btn-list-new').addEventListener('click', () => {
 });
 document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
 document.getElementById('btn-select-back').addEventListener('click', () => {
+    closeMultiConnection();
     isMultiMode = false;
     showScreen('screen-title');
 });
@@ -4020,69 +4321,17 @@ document.getElementById('btn-prebattle-back').addEventListener('click', () => {
 document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
     storyReturnToPrebattle = true;
     storyReturnToStory = false;
-    const pData = fighterRoster.find(f => f.id === selectedP1Id);
-    editingFighterId = (pData && !pData.isDefault) ? pData.id : null;
+    editingFighterId = selectedP1Id;
     showScreen('screen-creator');
 });
 document.getElementById('btn-prebattle-start').addEventListener('click', () => {
     isStoryBattle = true;
     showScreen('screen-battle');
 });
+
 document.getElementById('btn-credits-title').addEventListener('click', () => {
     isStoryMode = false;
-    isStoryBattle = false;
     showScreen('screen-title');
-});
-
-document.querySelectorAll('.slot-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        if (isMultiMode) return;
-        selectingSlot = Number(btn.dataset.slot);
-        updateSelectSlotButtons();
-        renderSelectScreen();
-    });
-});
-document.querySelectorAll('.count-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        battlePlayerCount = Number(btn.dataset.count);
-        if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
-        document.querySelectorAll('.count-btn').forEach(b => {
-            if (Number(b.dataset.count) === battlePlayerCount) {
-                b.className = 'count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900';
-            } else {
-                b.className = 'count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400';
-            }
-        });
-        renderSelectScreen();
-    });
-});
-
-document.getElementById('btn-start-match').addEventListener('click', () => {
-    if (isMultiMode) {
-        if (!isRoomHost || !areAllMultiPlayersReady()) return;
-        if (multiChannel) {
-            multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
-        }
-    }
-    showScreen('screen-stage-select');
-});
-
-document.getElementById('btn-stage-back').addEventListener('click', () => {
-    showScreen('screen-select');
-});
-
-document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
-    if (isMultiMode && !isRoomHost) return;
-    const stageKeys = Object.keys(STAGE_BG_FILES);
-    const finalStageKey = selectedStageKey === 'RANDOM'
-        ? stageKeys[Math.floor(Math.random() * stageKeys.length)]
-        : selectedStageKey;
-    if (isMultiMode && multiChannel) {
-        multiChannel.postMessage({ type: 'start', selectedSlotIds, battlePlayerCount, stageKey: finalStageKey });
-    }
-    isStoryBattle = false;
-    currentBattleBgKey = finalStageKey;
-    showScreen('screen-battle');
 });
 
 document.getElementById('btn-creator-back').addEventListener('click', () => {
@@ -4098,20 +4347,119 @@ document.getElementById('btn-creator-back').addEventListener('click', () => {
         return;
     }
     showScreen('screen-creator-menu');
-    showUnlockModalIfPending(pendingGeneralUnlocks);
 });
 
-document.getElementById('btn-rematch').addEventListener('click', () => startBattle());
-document.getElementById('btn-result-select').addEventListener('click', () => {
-    if (isStoryBattle && p1 && p1.hp > 0) {
-        isStoryBattle = false;
-        advanceStory();
-        if (storyStep <= storyQueue.length && document.getElementById('screen-story-prebattle').classList.contains('hidden')) {
-            showScreen('screen-story');
+document.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (isMultiMode && !isRoomHost) return;
+        battlePlayerCount = Number(btn.dataset.count);
+        document.querySelectorAll('.count-btn').forEach(b => {
+            const active = Number(b.dataset.count) === battlePlayerCount;
+            b.className = active
+                ? 'count-btn px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 border-2 border-slate-900'
+                : 'count-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 border-2 border-slate-400';
+        });
+        if (selectingSlot >= battlePlayerCount) selectingSlot = 0;
+        if (isMultiMode && multiChannel) {
+            multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, battlePlayerCount });
+        }
+        renderSelectScreen();
+    });
+});
+
+document.querySelectorAll('.slot-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (isMultiMode) return;
+        const idx = Number(btn.dataset.slot);
+        if (idx < battlePlayerCount) {
+            selectingSlot = idx;
+            renderSelectScreen();
+        }
+    });
+});
+
+document.getElementById('btn-start-match').addEventListener('click', () => {
+    if (isMultiMode) {
+        if (!isRoomHost || !areAllMultiPlayersReady()) return;
+        if (multiChannel) {
+            multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
+        }
+    }
+    isStoryBattle = false;
+    showScreen('screen-stage-select');
+});
+
+document.getElementById('btn-stage-back').addEventListener('click', () => {
+    if (isMultiMode && isRoomHost && multiChannel) {
+        multiChannel.postMessage({ type: 'goto-select' });
+    }
+    showScreen('screen-select');
+});
+
+document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
+    if (isMultiMode && !isRoomHost) return;
+    const keysList = Object.keys(STAGE_BG_FILES);
+    const chosenBg = selectedStageKey === 'RANDOM'
+        ? keysList[Math.floor(Math.random() * keysList.length)]
+        : selectedStageKey;
+    currentBattleBgKey = chosenBg;
+    if (isMultiMode && multiChannel) {
+        multiChannel.postMessage({
+            type: 'start',
+            selectedSlotIds,
+            battlePlayerCount,
+            multiConnected,
+            multiRemovedSlots,
+            stageKey: chosenBg
+        });
+    }
+    isStoryBattle = false;
+    showScreen('screen-battle');
+});
+
+document.getElementById('btn-rematch').addEventListener('click', () => {
+    if (isMultiMode && !isStoryBattle) {
+        multiRematchReady[mySlotIndex] = !multiRematchReady[mySlotIndex];
+        if (isRoomHost) {
+            if (multiChannel) multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
+            updateRematchButtonUI();
+            if (areAllRematchReady()) {
+                multiRematchReady = [false, false, false, false];
+                if (multiChannel) {
+                    multiChannel.postMessage({
+                        type: 'start',
+                        selectedSlotIds,
+                        battlePlayerCount,
+                        multiConnected,
+                        multiRemovedSlots,
+                        stageKey: currentBattleBgKey
+                    });
+                }
+                startBattle();
+            }
+        } else {
+            if (multiChannel) {
+                multiChannel.postMessage({ type: 'rematch-vote', slot: mySlotIndex, ready: multiRematchReady[mySlotIndex] });
+            }
+            updateRematchButtonUI();
         }
         return;
     }
-    isStoryBattle = false;
+    startBattle();
+});
+document.getElementById('btn-result-select').addEventListener('click', () => {
+    if (isStoryBattle) {
+        isStoryBattle = false;
+        showScreen('screen-story');
+        advanceStory();
+        return;
+    }
+    if (isMultiMode) {
+        if (!isRoomHost) return;
+        multiReady = [false, false, false, false];
+        multiRematchReady = [false, false, false, false];
+        if (multiChannel) multiChannel.postMessage({ type: 'goto-select' });
+    }
     showScreen('screen-select');
 });
 document.getElementById('btn-result-title').addEventListener('click', () => {
@@ -4120,88 +4468,83 @@ document.getElementById('btn-result-title').addEventListener('click', () => {
     showScreen('screen-title');
 });
 
-// 実績解除モーダルを閉じる
-document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
-    document.getElementById('story-unlock-modal').classList.add('hidden');
-});
-
-// 実績一覧モーダル
-const achievementsModal = document.getElementById('achievements-modal');
-function renderAchievementsModal() {
-    const entries = Object.entries(TITLE_UNLOCKS);
-    const done = entries.filter(([k]) => playerProfile.unlockedKeys.includes(k)).length;
-    document.getElementById('ach-count-done').textContent = done;
-    document.getElementById('ach-count-total').textContent = entries.length;
-    document.getElementById('ach-progress-bar').style.width = `${entries.length ? (done / entries.length) * 100 : 0}%`;
-
-    const listEl = document.getElementById('achievements-list');
-    listEl.innerHTML = '';
-    entries.forEach(([key, info]) => {
-        const unlocked = playerProfile.unlockedKeys.includes(key);
-        const card = document.createElement('div');
-        card.className = unlocked
-            ? 'bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-2.5 flex flex-col gap-0.5'
-            : 'bg-slate-100 border-2 border-slate-300 rounded-2xl p-2.5 flex flex-col gap-0.5 opacity-80';
-        const titleText = unlocked ? `${info.u} ${info.l}` : '🔒 未達成';
-        const descText = unlocked || !info.secret ? info.desc : '？？？';
-        card.innerHTML = `
-            <div class="font-black text-xs ${unlocked ? 'text-emerald-800' : 'text-slate-600'}">${titleText}</div>
-            <div class="text-[11px] font-bold text-slate-700">${descText}</div>
-        `;
-        listEl.appendChild(card);
-    });
-}
-document.getElementById('btn-open-achievements').addEventListener('click', () => {
-    renderAchievementsModal();
-    achievementsModal.classList.remove('hidden');
-});
-document.getElementById('btn-close-achievements').addEventListener('click', () => {
-    achievementsModal.classList.add('hidden');
-});
-
-// 削除確認モーダル
 document.getElementById('btn-delete-cancel').addEventListener('click', () => {
     pendingDeleteId = null;
     document.getElementById('delete-confirm-modal').classList.add('hidden');
 });
 document.getElementById('btn-delete-ok').addEventListener('click', () => {
     if (pendingDeleteId) {
-        fighterRoster = fighterRoster.filter(item => item.id !== pendingDeleteId);
+        fighterRoster = fighterRoster.filter(f => f.id !== pendingDeleteId);
         if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
-        if (selectedP2Id === pendingDeleteId) selectedP2Id = (fighterRoster[1] || fighterRoster[0]).id;
         saveRoster(fighterRoster);
         renderFighterList();
-        showToast('削除しました');
+        showToast('ファイターを削除しました');
     }
     pendingDeleteId = null;
     document.getElementById('delete-confirm-modal').classList.add('hidden');
 });
 
-// 設定モーダル
+// ==================== 実績解除モーダル・実績一覧モーダル ====================
+document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
+    document.getElementById('story-unlock-modal').classList.add('hidden');
+});
+
+function openAchievementsModal() {
+    const listEl = document.getElementById('achievements-list');
+    listEl.innerHTML = '';
+    const entries = Object.entries(TITLE_UNLOCKS);
+    const doneCount = entries.filter(([k]) => playerProfile.unlockedKeys.includes(k)).length;
+    document.getElementById('ach-count-done').textContent = doneCount;
+    document.getElementById('ach-count-total').textContent = entries.length;
+    document.getElementById('ach-progress-bar').style.width = `${Math.round((doneCount / entries.length) * 100)}%`;
+
+    entries.forEach(([key, info]) => {
+        const unlocked = playerProfile.unlockedKeys.includes(key);
+        const isSecret = Boolean(info.secret) && !unlocked;
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border-2 p-2.5 flex items-start gap-2.5 ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-85'}`;
+        card.innerHTML = `
+            <div class="text-xl leading-none mt-0.5">${unlocked ? '🏆' : (isSecret ? '❓' : '🔒')}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-black text-slate-900">${isSecret ? 'シークレット' : info.desc}</div>
+                <div class="text-[11px] font-bold mt-0.5 ${unlocked ? 'text-emerald-700' : 'text-slate-500'}">
+                    二つ名: ${unlocked ? `「${info.u} ${info.l}」` : '？？？ ？？？'}
+                </div>
+            </div>
+        `;
+        listEl.appendChild(card);
+    });
+    document.getElementById('achievements-modal').classList.remove('hidden');
+}
+
+document.getElementById('btn-open-achievements').addEventListener('click', openAchievementsModal);
+document.getElementById('btn-close-achievements').addEventListener('click', () => {
+    document.getElementById('achievements-modal').classList.add('hidden');
+});
+
+// ==================== 設定モーダル（BGM音量・実績削除） ====================
 const settingsModal = document.getElementById('settings-modal');
 const bgmSlider = document.getElementById('slider-bgm-volume');
 const bgmLabel = document.getElementById('bgm-volume-label');
-bgmSlider.value = Math.round(BGM.volume * 100);
-bgmLabel.textContent = `${bgmSlider.value}%`;
+const resetAchModal1 = document.getElementById('reset-ach-modal-1');
+const resetAchModal2 = document.getElementById('reset-ach-modal-2');
 
 document.getElementById('btn-open-settings').addEventListener('click', () => {
-    bgmSlider.value = Math.round(BGM.volume * 100);
-    bgmLabel.textContent = `${bgmSlider.value}%`;
+    const pct = Math.round(BGM.volume * 100);
+    bgmSlider.value = pct;
+    bgmLabel.textContent = `${pct}%`;
     settingsModal.classList.remove('hidden');
 });
 document.getElementById('btn-close-settings').addEventListener('click', () => {
     settingsModal.classList.add('hidden');
 });
 bgmSlider.addEventListener('input', () => {
-    const val = Number(bgmSlider.value);
-    bgmLabel.textContent = `${val}%`;
-    BGM.setVolume(val / 100);
+    const pct = Number(bgmSlider.value);
+    bgmLabel.textContent = `${pct}%`;
+    BGM.setVolume(pct / 100);
 });
 
-// 実績削除（厳重な2段階確認）
-const resetAchModal1 = document.getElementById('reset-ach-modal-1');
-const resetAchModal2 = document.getElementById('reset-ach-modal-2');
-
+// 実績全削除（2段階確認）
 document.getElementById('btn-open-reset-ach-1').addEventListener('click', () => {
     resetAchModal1.classList.remove('hidden');
 });
@@ -4220,128 +4563,113 @@ document.getElementById('btn-reset-ach-2-ok').addEventListener('click', () => {
     playerProfile.unlockedUppers = [...INITIAL_UPPERS];
     playerProfile.unlockedLowers = [...INITIAL_LOWERS];
     playerProfile.createdTypes = [];
-    if (!playerProfile.unlockedUppers.includes(playerProfile.upper)) {
-        playerProfile.upper = INITIAL_UPPERS[0];
-    }
-    if (!playerProfile.unlockedLowers.includes(playerProfile.lower)) {
-        playerProfile.lower = INITIAL_LOWERS[0];
-    }
+    if (!INITIAL_UPPERS.includes(playerProfile.upper)) playerProfile.upper = INITIAL_UPPERS[0];
+    if (!INITIAL_LOWERS.includes(playerProfile.lower)) playerProfile.lower = INITIAL_LOWERS[0];
+    saveProfile();
     pendingStoryUnlocks = [];
     pendingGeneralUnlocks = [];
-    saveProfile();
     resetAchModal2.classList.add('hidden');
     settingsModal.classList.add('hidden');
     showToast('実績と獲得した二つ名をすべて削除しました');
 });
 
-// プロフィール編集モーダル
+// ==================== プロフィール編集モーダル（二つ名ピッカー） ====================
 const profileModal = document.getElementById('profile-modal');
-let pendingNicknameToCheck = null;
-let currentPickerTarget = null;
-let tempProfileUpper = playerProfile.upper;
-let tempProfileLower = playerProfile.lower;
+let draftUpper = playerProfile.upper;
+let draftLower = playerProfile.lower;
+let activePickerMode = null;
 
-function renderTitlePicker(target) {
-    currentPickerTarget = target;
+function updateProfilePreview() {
+    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
+    document.getElementById('profile-preview-title').textContent = `${draftUpper} ${draftLower}`;
+    document.getElementById('profile-preview-name').textContent = nick;
+    document.getElementById('label-title-upper').textContent = draftUpper;
+    document.getElementById('label-title-lower').textContent = draftLower;
+}
+
+function openTitlePicker(mode) {
+    activePickerMode = mode;
     const panel = document.getElementById('title-picker-panel');
     const heading = document.getElementById('title-picker-heading');
     const grid = document.getElementById('title-picker-grid');
-    heading.textContent = target === 'upper' ? '上の句をすべて表示（クリックで選択）' : '下の句をすべて表示（クリックで選択）';
+    const list = mode === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
+    const currentVal = mode === 'upper' ? draftUpper : draftLower;
+
+    heading.textContent = mode === 'upper' ? `上の句を選択（${list.length}個）` : `下の句を選択（${list.length}個）`;
     grid.innerHTML = '';
 
-    const list = target === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
-    const currentVal = target === 'upper' ? tempProfileUpper : tempProfileLower;
-    list.forEach(item => {
+    list.forEach(text => {
         const btn = document.createElement('button');
+        const isSelected = text === currentVal;
         btn.type = 'button';
-        const isActive = item === currentVal;
-        btn.className = isActive
-            ? 'px-2 py-1.5 rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900 font-black text-xs text-center truncate'
-            : 'px-2 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-amber-50 text-slate-900 font-bold text-xs text-center truncate';
-        btn.textContent = item;
+        btn.className = isSelected
+            ? 'px-2 py-1.5 rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900 font-black text-xs truncate shadow-sm'
+            : 'px-2 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-amber-50 text-slate-800 font-bold text-xs truncate transition';
+        btn.textContent = text;
         btn.addEventListener('click', () => {
-            if (target === 'upper') {
-                tempProfileUpper = item;
-                document.getElementById('label-title-upper').textContent = item;
-            } else {
-                tempProfileLower = item;
-                document.getElementById('label-title-lower').textContent = item;
-            }
+            if (mode === 'upper') draftUpper = text;
+            else draftLower = text;
             updateProfilePreview();
             panel.classList.add('hidden');
-            currentPickerTarget = null;
+            activePickerMode = null;
         });
         grid.appendChild(btn);
     });
+
     panel.classList.remove('hidden');
 }
 
-function refreshProfileModalUI() {
+document.getElementById('btn-open-profile').addEventListener('click', () => {
+    draftUpper = playerProfile.unlockedUppers.includes(playerProfile.upper) ? playerProfile.upper : INITIAL_UPPERS[0];
+    draftLower = playerProfile.unlockedLowers.includes(playerProfile.lower) ? playerProfile.lower : INITIAL_LOWERS[0];
     document.getElementById('input-profile-nickname').value = playerProfile.nickname;
-    tempProfileUpper = playerProfile.upper;
-    tempProfileLower = playerProfile.lower;
-    document.getElementById('label-title-upper').textContent = tempProfileUpper;
-    document.getElementById('label-title-lower').textContent = tempProfileLower;
-    document.getElementById('title-picker-panel').classList.add('hidden');
-    currentPickerTarget = null;
     document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
     document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
+    document.getElementById('title-picker-panel').classList.add('hidden');
+    activePickerMode = null;
     updateProfilePreview();
-}
-function updateProfilePreview() {
-    const u = tempProfileUpper || playerProfile.upper;
-    const l = tempProfileLower || playerProfile.lower;
-    const n = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    document.getElementById('profile-preview-title').textContent = `${u} ${l}`;
-    document.getElementById('profile-preview-name').textContent = n;
-}
-document.getElementById('btn-open-profile').addEventListener('click', () => {
-    refreshProfileModalUI();
     profileModal.classList.remove('hidden');
 });
 document.getElementById('btn-close-profile').addEventListener('click', () => {
     profileModal.classList.add('hidden');
-    if (pendingNicknameToCheck) {
-        const nick = pendingNicknameToCheck;
-        pendingNicknameToCheck = null;
-        checkNicknameTitle(nick);
-    }
 });
 document.getElementById('btn-pick-upper').addEventListener('click', () => {
-    if (currentPickerTarget === 'upper' && !document.getElementById('title-picker-panel').classList.contains('hidden')) {
+    if (activePickerMode === 'upper') {
         document.getElementById('title-picker-panel').classList.add('hidden');
-        currentPickerTarget = null;
+        activePickerMode = null;
     } else {
-        renderTitlePicker('upper');
+        openTitlePicker('upper');
     }
 });
 document.getElementById('btn-pick-lower').addEventListener('click', () => {
-    if (currentPickerTarget === 'lower' && !document.getElementById('title-picker-panel').classList.contains('hidden')) {
+    if (activePickerMode === 'lower') {
         document.getElementById('title-picker-panel').classList.add('hidden');
-        currentPickerTarget = null;
+        activePickerMode = null;
     } else {
-        renderTitlePicker('lower');
+        openTitlePicker('lower');
     }
 });
 document.getElementById('btn-close-title-picker').addEventListener('click', () => {
     document.getElementById('title-picker-panel').classList.add('hidden');
-    currentPickerTarget = null;
+    activePickerMode = null;
 });
 document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreview);
 document.getElementById('btn-save-profile').addEventListener('click', () => {
     playerProfile.nickname = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    playerProfile.upper = tempProfileUpper || INITIAL_UPPERS[0];
-    playerProfile.lower = tempProfileLower || INITIAL_LOWERS[0];
+    playerProfile.upper = draftUpper;
+    playerProfile.lower = draftLower;
     saveProfile();
-    pendingNicknameToCheck = playerProfile.nickname;
+    profileModal.classList.add('hidden');
     showToast('プロフィールを保存しました！');
+    checkNicknameTitle(playerProfile.nickname);
 });
 
-// 初期化
-preloadAllStageBackgrounds();
-updateTitlePreview();
-updateTitleLockUI();
-window.addEventListener('resize', resizeBattleCanvas);
+window.addEventListener('resize', () => {
+    if (!document.getElementById('screen-battle').classList.contains('hidden')) resizeBattleCanvas();
+});
+
+// 初期表示（全画像をローディング画面で読み込んでからタイトルへ）
+runInitialPreload();
 </script>
 </body>
 </html>
