@@ -3654,7 +3654,14 @@ function generateRoomCode() {
     return String(Math.floor(10000 + Math.random() * 90000));
 }
 
-function closeMultiConnection() {
+function closeMultiConnection(notify = false) {
+    if (notify) {
+        if (isRoomHost) {
+            sendMulti({ type: 'room-closed' });
+        } else if (hostConn && hostConn.open) {
+            try { hostConn.send({ type: 'leave', slot: mySlotIndex }); } catch (e) {}
+        }
+    }
     if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
     guestConns.forEach(c => { try { c.close(); } catch (e) {} });
     guestConns = [];
@@ -3721,6 +3728,27 @@ function handleMultiMessage(msg, senderConn = null) {
         showToast('この部屋は満員です！');
         closeMultiConnection();
         isMultiMode = false;
+    } else if (!isRoomHost && msg.type === 'room-closed') {
+        closeMultiConnection(false);
+        isMultiMode = false;
+        isRoomHost = false;
+        showScreen('screen-title');
+        showToast('ホストがタイトルへ戻ったため通信を切断しました');
+    } else if (isRoomHost && msg.type === 'leave') {
+        const s = typeof msg.slot === 'number' ? msg.slot : (senderConn && senderConn.slotIndex);
+        if (s !== undefined && s >= 1 && s <= 3) {
+            multiConnected[s] = false;
+            multiReady[s] = false;
+            multiRematchReady[s] = false;
+            multiProfiles[s] = null;
+            if (senderConn) {
+                try { senderConn.close(); } catch (e) {}
+                guestConns = guestConns.filter(c => c !== senderConn);
+            }
+            sendMulti({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
+            renderSelectScreen();
+            showToast(`${s + 1}P が退出しました`);
+        }
     } else if (msg.type === 'pick') {
         selectedSlotIds[msg.slot] = msg.fighterId;
         if (msg.fighterData) multiFighterData[msg.fighterId] = msg.fighterData;
@@ -3952,7 +3980,7 @@ document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
 });
 
 document.getElementById('btn-select-back').addEventListener('click', () => {
-    closeMultiConnection();
+    closeMultiConnection(true);
     isMultiMode = false; isRoomHost = false; showScreen('screen-title');
 });
 document.querySelectorAll('.count-btn').forEach(btn => {
@@ -4050,7 +4078,7 @@ document.getElementById('btn-result-select').addEventListener('click', () => {
     }
 });
 document.getElementById('btn-result-title').addEventListener('click', () => {
-    closeMultiConnection();
+    closeMultiConnection(true);
     isMultiMode = false; isRoomHost = false; isStoryMode = false; isStoryBattle = false;
     showScreen('screen-title');
 });
