@@ -703,7 +703,7 @@
 
     <!-- 実績一覧モーダル -->
     <div id="achievements-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white border-4 border-slate-900 rounded-3xl p-5 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-5 max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl">
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <h3 class="font-arcade text-2xl text-slate-900">🏆 実績一覧</h3>
@@ -716,15 +716,7 @@
             <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden border border-slate-400 mb-3">
                 <div id="ach-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
             </div>
-            <div id="achievements-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
-            <div id="ach-detail-panel" class="hidden mt-3 bg-slate-50 border-2 border-slate-900 rounded-2xl p-3">
-                <div class="flex items-start justify-between gap-2 mb-1">
-                    <div id="ach-detail-title" class="font-arcade text-base text-slate-900">-</div>
-                    <span id="ach-detail-status" class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0"></span>
-                </div>
-                <div id="ach-detail-text" class="text-xs font-bold text-slate-700 leading-relaxed mb-1.5">-</div>
-                <div id="ach-detail-reward" class="text-xs font-black text-emerald-700">-</div>
-            </div>
+            <div id="achievements-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pr-1"></div>
         </div>
     </div>
 
@@ -4135,29 +4127,25 @@ function renderAchievementsModal() {
 
     const listEl = document.getElementById('achievements-list');
     listEl.innerHTML = '';
-    document.getElementById('ach-detail-panel').classList.add('hidden');
 
     entries.forEach(([key, info]) => {
         const unlocked = playerProfile.unlockedKeys.includes(key);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `text-left p-2.5 rounded-xl border-2 transition ${unlocked ? 'bg-emerald-50 border-emerald-500 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`;
-        btn.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-                <span class="font-black text-xs text-slate-900 truncate">${unlocked ? '✅' : (info.secret ? '🔒' : '⬜')} ${info.name}</span>
-                ${info.secret ? '<span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 shrink-0">隠し</span>' : ''}
+        const card = document.createElement('div');
+        card.className = `flex flex-col justify-between gap-1.5 p-3 rounded-2xl border-2 shadow-sm ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-300'}`;
+        const condText = (info.secret && !unlocked) ? `ヒント：${info.hint}` : `条件：${info.desc}`;
+        const rewardText = unlocked ? `獲得二つ名：「${info.u}　${info.l}」` : '獲得二つ名：？？？';
+        card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <span class="font-black text-sm text-slate-900 leading-snug">${unlocked ? '✅' : (info.secret ? '🔒' : '⬜')} ${info.name}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    ${info.secret ? '<span title="隠し実績" class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-300">✨</span>' : ''}
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">${unlocked ? '達成' : '未達成'}</span>
+                </div>
             </div>
+            <div class="text-xs font-bold text-slate-700 leading-relaxed">${condText}</div>
+            <div class="text-[11px] font-black ${unlocked ? 'text-emerald-700' : 'text-slate-500'} pt-1 border-t border-slate-200/80">${rewardText}</div>
         `;
-        btn.addEventListener('click', () => {
-            document.getElementById('ach-detail-panel').classList.remove('hidden');
-            document.getElementById('ach-detail-title').textContent = info.name;
-            const st = document.getElementById('ach-detail-status');
-            st.textContent = unlocked ? '達成済み' : '未達成';
-            st.className = `text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}`;
-            document.getElementById('ach-detail-text').textContent = (info.secret && !unlocked) ? `ヒント：${info.hint}` : `条件：${info.desc}`;
-            document.getElementById('ach-detail-reward').textContent = unlocked ? `獲得二つ名：「${info.u}　${info.l}」` : '獲得二つ名：？？？';
-        });
-        listEl.appendChild(btn);
+        listEl.appendChild(card);
     });
 }
 
