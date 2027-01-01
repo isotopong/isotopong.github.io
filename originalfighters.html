@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>激戦！オリジナルファイターズ</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Inter:wght@400;700;900&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -1447,6 +1448,10 @@ let multiReady = [false, false, false, false];
 let multiConnected = [true, false, false, false];
 let multiRemovedSlots = [false, false, false, false];
 let multiProfiles = [null, null, null, null];
+let peer = null;
+let hostConn = null;
+let guestConns = [];
+const PEER_PREFIX = 'original-fighters-room-';
 
 // ストーリークリア状態管理（テストのため一時的にロック解除）
 function isStoryCleared() {
@@ -3696,95 +3701,235 @@ function generateRoomCode() {
     return String(Math.floor(10000 + Math.random() * 90000));
 }
 
-function openMultiChannel(code) {
-    if (multiChannel) {
-        try { multiChannel.close(); } catch (e) {}
-        multiChannel = null;
+function closeMultiConnection() {
+    if (hostConn) {
+        try { hostConn.close(); } catch (e) {}
+        hostConn = null;
     }
+    guestConns.forEach(c => {
+        try { c.close(); } catch (e) {}
+    });
+    guestConns = [];
+    if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+    }
+    multiChannel = null;
+}
+
+function handleMultiMessage(msg, fromConn = null) {
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'join' && isRoomHost) {
+        let assigned = -1;
+        for (let i = 1; i < 4; i++) {
+            if (!multiConnected[i] && !multiRemovedSlots[i]) {
+                assigned = i;
+                break;
+            }
+        }
+        if (assigned === -1) {
+            if (fromConn) {
+                fromConn.send({ type: 'room-full' });
+                setTimeout(() => { try { fromConn.close(); } catch (e) {} }, 200);
+            }
+            return;
+        }
+        multiConnected[assigned] = true;
+        multiReady[assigned] = false;
+        multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
+        if (fromConn) fromConn._slotIndex = assigned;
+
+        const payload = {
+            type: 'joined',
+            joinerId: msg.joinerId,
+            slot: assigned,
+            selectedSlotIds,
+            multiReady,
+            multiConnected,
+            multiRemovedSlots,
+            multiProfiles,
+            battlePlayerCount,
+            stageKey: selectedStageKey
+        };
+        multiChannel.postMessage(payload);
+        renderSelectScreen();
+        showToast(`${assigned + 1}P が参加しました！`);
+    } else if (msg.type === 'room-full' && !isRoomHost) {
+        showToast('この部屋は満員です！');
+        closeMultiConnection();
+        isMultiMode = false;
+    } else if (msg.type === 'joined' && !isRoomHost) {
+        const isMe = msg.joinerId === window._myJoinerId;
+        if (isMe) {
+            mySlotIndex = msg.slot;
+        }
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        if (msg.stageKey) selectedStageKey = msg.stageKey;
+        if (isMe) {
+            showScreen('screen-select');
+            showToast(`部屋 ${multiRoomCode} に参加しました！`);
+        } else {
+            renderSelectScreen();
+        }
+    } else if (msg.type === 'sync') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        renderSelectScreen();
+    } else if (msg.type === 'pick') {
+        if (typeof msg.slot === 'number' && msg.fighterId) {
+            selectedSlotIds[msg.slot] = msg.fighterId;
+            if (isRoomHost) {
+                guestConns.forEach(c => {
+                    if (c !== fromConn && c.open) c.send(msg);
+                });
+            }
+            renderSelectScreen();
+        }
+    } else if (msg.type === 'ready') {
+        if (typeof msg.slot === 'number') {
+            multiReady[msg.slot] = Boolean(msg.ready);
+            if (isRoomHost) {
+                guestConns.forEach(c => {
+                    if (c !== fromConn && c.open) c.send(msg);
+                });
+            }
+            renderSelectScreen();
+        }
+    } else if (msg.type === 'stage-pick') {
+        if (msg.stageKey) {
+            selectedStageKey = msg.stageKey;
+            renderStageSelectScreen();
+        }
+    } else if (msg.type === 'goto-stage') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        if (msg.stageKey) selectedStageKey = msg.stageKey;
+        showScreen('screen-stage-select');
+    } else if (msg.type === 'start') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        isStoryBattle = false;
+        currentBattleBgKey = msg.stageKey || null;
+        showScreen('screen-battle');
+    }
+}
+
+function setupHostPeer(code) {
+    closeMultiConnection();
     multiRoomCode = code;
-    if (typeof BroadcastChannel === 'undefined') {
-        showToast('このブラウザはマルチ通信に対応していません');
+    if (typeof Peer === 'undefined') {
+        showToast('PeerJSの読み込みに失敗しました');
         return;
     }
-    multiChannel = new BroadcastChannel(`original_fighters_room_${code}`);
-    multiChannel.onmessage = (e) => {
-        const msg = e.data;
-        if (!msg || typeof msg !== 'object') return;
 
-        if (msg.type === 'join' && isRoomHost) {
-            let assigned = -1;
-            for (let i = 1; i < 4; i++) {
-                if (!multiConnected[i] && !multiRemovedSlots[i]) {
-                    assigned = i;
-                    break;
-                }
-            }
-            if (assigned === -1) return;
-            multiConnected[assigned] = true;
-            multiReady[assigned] = false;
-            multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
-            multiChannel.postMessage({
-                type: 'joined',
-                joinerId: msg.joinerId,
-                slot: assigned,
-                selectedSlotIds,
-                multiReady,
-                multiConnected,
-                multiRemovedSlots,
-                multiProfiles,
-                battlePlayerCount,
-                stageKey: selectedStageKey
+    multiChannel = {
+        postMessage(msg) {
+            guestConns.forEach(c => {
+                if (c && c.open) c.send(msg);
             });
-            renderSelectScreen();
-            showToast(`${assigned + 1}P が参加しました！`);
-        } else if (msg.type === 'joined' && !isRoomHost) {
-            if (msg.joinerId === window._myJoinerId) {
-                mySlotIndex = msg.slot;
-            }
-            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-            if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
-            if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
-            if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
-            if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
-            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-            if (msg.stageKey) selectedStageKey = msg.stageKey;
-            renderSelectScreen();
-        } else if (msg.type === 'sync') {
-            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-            if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
-            if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
-            if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
-            if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
-            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-            renderSelectScreen();
-        } else if (msg.type === 'pick') {
-            if (typeof msg.slot === 'number' && msg.fighterId) {
-                selectedSlotIds[msg.slot] = msg.fighterId;
-                renderSelectScreen();
-            }
-        } else if (msg.type === 'ready') {
-            if (typeof msg.slot === 'number') {
-                multiReady[msg.slot] = Boolean(msg.ready);
-                renderSelectScreen();
-            }
-        } else if (msg.type === 'stage-pick') {
-            if (msg.stageKey) {
-                selectedStageKey = msg.stageKey;
-                renderStageSelectScreen();
-            }
-        } else if (msg.type === 'goto-stage') {
-            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-            if (msg.stageKey) selectedStageKey = msg.stageKey;
-            showScreen('screen-stage-select');
-        } else if (msg.type === 'start') {
-            if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-            if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-            isStoryBattle = false;
-            currentBattleBgKey = msg.stageKey || null;
-            showScreen('screen-battle');
+        },
+        close() {
+            closeMultiConnection();
         }
     };
+
+    peer = new Peer(PEER_PREFIX + code);
+    peer.on('open', () => {
+        showScreen('screen-select');
+        showToast(`部屋コード: ${code}（最大4人）`);
+    });
+    peer.on('connection', (conn) => {
+        guestConns.push(conn);
+        conn.on('data', (data) => handleMultiMessage(data, conn));
+        conn.on('close', () => {
+            guestConns = guestConns.filter(c => c !== conn);
+            if (typeof conn._slotIndex === 'number') {
+                multiConnected[conn._slotIndex] = false;
+                multiReady[conn._slotIndex] = false;
+                multiProfiles[conn._slotIndex] = null;
+                multiChannel.postMessage({
+                    type: 'sync',
+                    selectedSlotIds,
+                    multiReady,
+                    multiConnected,
+                    multiRemovedSlots,
+                    multiProfiles,
+                    battlePlayerCount
+                });
+                renderSelectScreen();
+            }
+        });
+    });
+    peer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id') {
+            showToast('同じ部屋コードが使用中です。もう一度お試しください');
+        } else {
+            showToast('通信エラーが発生しました');
+        }
+        closeMultiConnection();
+        isMultiMode = false;
+    });
+}
+
+function setupGuestPeer(code) {
+    closeMultiConnection();
+    multiRoomCode = code;
+    if (typeof Peer === 'undefined') {
+        showToast('PeerJSの読み込みに失敗しました');
+        return;
+    }
+
+    let connected = false;
+    peer = new Peer();
+    peer.on('open', () => {
+        hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        multiChannel = {
+            postMessage(msg) {
+                if (hostConn && hostConn.open) hostConn.send(msg);
+            },
+            close() {
+                closeMultiConnection();
+            }
+        };
+
+        hostConn.on('open', () => {
+            connected = true;
+            hostConn.send({
+                type: 'join',
+                joinerId: window._myJoinerId,
+                profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
+            });
+        });
+        hostConn.on('data', (data) => handleMultiMessage(data, hostConn));
+        hostConn.on('close', () => {
+            if (connected && isMultiMode) {
+                showToast('ホストとの接続が切れました');
+                isMultiMode = false;
+                closeMultiConnection();
+                showScreen('screen-title');
+            }
+        });
+        hostConn.on('error', () => {
+            showToast(`部屋 ${code} に接続できませんでした`);
+            isMultiMode = false;
+            closeMultiConnection();
+        });
+    });
+    peer.on('error', () => {
+        showToast(`部屋 ${code} が見つかりませんでした`);
+        isMultiMode = false;
+        closeMultiConnection();
+    });
 }
 
 document.getElementById('btn-create-room').addEventListener('click', () => {
@@ -3797,17 +3942,18 @@ document.getElementById('btn-create-room').addEventListener('click', () => {
     multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
     battlePlayerCount = 4;
     const code = generateRoomCode();
-    openMultiChannel(code);
-    showScreen('screen-select');
-    showToast(`部屋コード: ${code}（最大4人）`);
+    setupHostPeer(code);
 });
+
 document.getElementById('btn-open-join-modal').addEventListener('click', () => {
     document.getElementById('input-room-code').value = '';
     document.getElementById('join-room-modal').classList.remove('hidden');
 });
+
 document.getElementById('btn-join-room-cancel').addEventListener('click', () => {
     document.getElementById('join-room-modal').classList.add('hidden');
 });
+
 document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     const code = document.getElementById('input-room-code').value.trim();
     if (!/^\d{5}$/.test(code)) {
@@ -3820,18 +3966,13 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     mySlotIndex = 1;
     window._myJoinerId = genId();
     multiReady = [false, false, false, false];
-    multiConnected = [true, true, false, false];
+    multiConnected = [true, false, false, false];
     multiRemovedSlots = [false, false, false, false];
     battlePlayerCount = 4;
-    openMultiChannel(code);
-    multiChannel.postMessage({
-        type: 'join',
-        joinerId: window._myJoinerId,
-        profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
-    });
-    showScreen('screen-select');
-    showToast(`部屋 ${code} に参加しました！`);
+    showToast(`部屋 ${code} に接続中…`);
+    setupGuestPeer(code);
 });
+
 document.getElementById('btn-ready-toggle').addEventListener('click', () => {
     if (!isMultiMode) return;
     multiReady[mySlotIndex] = !multiReady[mySlotIndex];
@@ -4188,19 +4329,19 @@ document.getElementById('btn-close-title-picker').addEventListener('click', () =
 });
 document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreview);
 document.getElementById('btn-save-profile').addEventListener('click', () => {
-    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    playerProfile.nickname = nick;
-    playerProfile.upper = tempProfileUpper || '新入りの';
-    playerProfile.lower = tempProfileLower || 'ファイター';
+    playerProfile.nickname = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
+    playerProfile.upper = tempProfileUpper || INITIAL_UPPERS[0];
+    playerProfile.lower = tempProfileLower || INITIAL_LOWERS[0];
     saveProfile();
-    pendingNicknameToCheck = nick;
-    refreshProfileModalUI();
+    pendingNicknameToCheck = playerProfile.nickname;
     showToast('プロフィールを保存しました！');
 });
 
+// 初期化
+preloadAllStageBackgrounds();
 updateTitlePreview();
 updateTitleLockUI();
-preloadAllStageBackgrounds();
+window.addEventListener('resize', resizeBattleCanvas);
 </script>
 </body>
 </html>
