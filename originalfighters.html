@@ -3453,6 +3453,456 @@ function endBattle(winner) {
             unlockTitle('custom_punch_macaron');
         }
     }
+
+    if (winner === p1) {
+        titleEl.textContent = isStoryBattle ? 'VICTORY!' : 'YOU WIN!';
+        titleEl.className = 'font-arcade text-4xl text-amber-500 mb-2';
+        subEl.textContent = `${p1.name} の勝利！`;
+    } else if (winner) {
+        titleEl.textContent = 'YOU LOSE...';
+        titleEl.className = 'font-arcade text-4xl text-blue-600 mb-2';
+        subEl.textContent = `${winner.name} の勝利！`;
+    } else {
+        titleEl.textContent = 'DRAW!';
+        titleEl.className = 'font-arcade text-4xl text-slate-600 mb-2';
+        subEl.textContent = '引き分け！';
+    }
+
+    if (rankBox) {
+        if (fighters.length >= 4) {
+            const alive = fighters.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp);
+            const dead = [...eliminatedOrder].reverse();
+            const ranking = [...alive, ...dead];
+            rankBox.innerHTML = ranking.map((f, i) => `
+                <div class="flex items-center justify-between bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black">
+                    <span>${i + 1}位：${f.name}</span>
+                    <span class="text-slate-600">HP ${Math.ceil(f.hp)}/${f.maxHp}</span>
+                </div>
+            `).join('');
+            rankBox.classList.remove('hidden');
+        } else {
+            rankBox.classList.add('hidden');
+        }
+    }
+
+    if (isStoryBattle && winner === p1) {
+        rematchBtn.classList.add('hidden');
+        selectBtn.textContent = '▶ ストーリーをすすめる';
+        titleBtn.classList.remove('hidden');
+    } else {
+        rematchBtn.classList.remove('hidden');
+        selectBtn.textContent = isStoryBattle ? '← ストーリーへ' : '⚔️ ファイター選択へ';
+        titleBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('battle-overlay').classList.remove('hidden');
+    if (!isStoryMode && pendingGeneralUnlocks.length > 0) {
+        showUnlockModalIfPending(pendingGeneralUnlocks);
+    }
+}
+
+function resolveFighterBySlot(slotVal, fallbackIdx) {
+    if (slotVal === 'RANDOM') {
+        return fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
+    }
+    return fighterRoster.find(f => f.id === slotVal) || fighterRoster[fallbackIdx % fighterRoster.length] || fighterRoster[0];
+}
+
+function startBattle() {
+    stopBattleLoop();
+    resizeBattleCanvas();
+    document.getElementById('battle-overlay').classList.add('hidden');
+
+    bullets = [];
+    beams = [];
+    particles = [];
+    floatingTexts = [];
+    eliminatedOrder = [];
+    battleTime = 99;
+    battleState = 'countdown';
+    p1MovedDuringBattle = false;
+    hitstop = 0;
+    shake = 0;
+
+    // 背景画像決定
+    const bgKey = currentBattleBgKey || (selectedStageKey === 'RANDOM'
+        ? Object.keys(STAGE_BG_FILES)[Math.floor(Math.random() * Object.keys(STAGE_BG_FILES).length)]
+        : selectedStageKey);
+    currentBattleBgImg = stageBgCache[bgKey] || null;
+    if (!currentBattleBgImg && bgKey) {
+        loadStageBgImage(bgKey, (img) => { currentBattleBgImg = img; });
+    }
+
+    const w = battleCanvas.width;
+    const count = isStoryBattle ? 2 : battlePlayerCount;
+    fighters = [];
+
+    if (isStoryBattle) {
+        const pData = fighterRoster.find(f => f.id === selectedP1Id) || fighterRoster[0];
+        const eData = fighterRoster.find(f => f.id === currentStoryEnemyId) || fighterRoster[1] || fighterRoster[0];
+        p1 = new Fighter(pData, true, w * 0.22, 0);
+        p2 = new Fighter(eData, false, w * 0.78 - 88, 1);
+        fighters = [p1, p2];
+    } else {
+        if (isMultiMode) unlockTitle('battle_first_multi');
+        else unlockTitle('battle_first_solo');
+
+        const slots = [];
+        for (let i = 0; i < count; i++) {
+            if (isMultiMode && multiRemovedSlots[i]) continue;
+            slots.push(i);
+        }
+        const localSlot = isMultiMode ? mySlotIndex : 0;
+        slots.forEach((slotIdx, orderIdx) => {
+            const data = resolveFighterBySlot(selectedSlotIds[slotIdx], slotIdx);
+            const ratio = slots.length === 2
+                ? (orderIdx === 0 ? 0.22 : 0.78)
+                : (0.14 + (orderIdx / Math.max(1, slots.length - 1)) * 0.72);
+            const isLocalPlayer = slotIdx === localSlot;
+            const f = new Fighter(data, isLocalPlayer, w * ratio - 44, slotIdx);
+            fighters.push(f);
+        });
+        p1 = fighters.find(f => f.slotIndex === localSlot) || fighters[0];
+        p2 = fighters.find(f => f !== p1) || fighters[1] || fighters[0];
+    }
+
+    // HUD初期化
+    const setHudInfo = (prefix, fighter) => {
+        if (!fighter) return;
+        const nameEl = document.getElementById(`${prefix}-name`);
+        const typeEl = document.getElementById(`${prefix}-type`);
+        if (nameEl) nameEl.textContent = fighter.name;
+        if (typeEl) {
+            const tInfo = FIGHTER_TYPES[fighter.type] || FIGHTER_TYPES.punch;
+            typeEl.textContent = tInfo.label;
+            typeEl.className = `text-[10px] font-black px-2 py-0.5 rounded-full ${tInfo.badge}`;
+        }
+    };
+    setHudInfo('hud-p1', p1);
+    setHudInfo('hud-p2', p2);
+    const bottomHud = document.getElementById('hud-bottom-4p');
+    if (fighters.length >= 4) {
+        bottomHud.classList.remove('hidden');
+        setHudInfo('hud-p3', fighters[2]);
+        setHudInfo('hud-p4', fighters[3]);
+    } else {
+        bottomHud.classList.add('hidden');
+    }
+    updateHUD();
+
+    // カウントダウン演出
+    const callEl = document.getElementById('battle-start-call');
+    const textEl = document.getElementById('battle-start-text');
+    callEl.classList.remove('hidden');
+    const steps = ['3', '2', '1', 'FIGHT!'];
+    steps.forEach((label, idx) => {
+        const t = setTimeout(() => {
+            textEl.textContent = label;
+            SoundFX.playChargeTick(idx === 3 ? 3 : 1);
+            if (idx === 3) {
+                battleState = 'fight';
+                setTimeout(() => callEl.classList.add('hidden'), 600);
+            }
+        }, idx * 700);
+        countdownTimers.push(t);
+    });
+
+    lastFrameTime = performance.now();
+    let syncAccum = 0;
+
+    function loop(now) {
+        const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (hitstop > 0) {
+            hitstop = Math.max(0, hitstop - rawDt);
+        } else {
+            const dt = rawDt;
+            if (battleState === 'fight') {
+                battleTime = Math.max(0, battleTime - dt);
+                if (battleTime <= 0) {
+                    const alive = fighters.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp);
+                    endBattle(alive[0] || null);
+                }
+            }
+
+            fighters.forEach(f => {
+                const opp = fighters.find(o => o !== f && o.hp > 0) || p2;
+                if (isMultiMode && !f.isPlayer && (multiConnected[f.slotIndex] || !isRoomHost)) {
+                    // オンライン相手は同期で位置・HPを受け取る
+                    f.hurtTimer = Math.max(0, f.hurtTimer - dt);
+                    f.attackAnim = Math.max(0, f.attackAnim - dt);
+                    f.appealTimer = Math.max(0, f.appealTimer - dt);
+                } else {
+                    f.update(dt, opp);
+                }
+            });
+
+            // 弾の更新
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+                let hit = false;
+                for (const target of fighters) {
+                    if (target === b.owner || target.hp <= 0) continue;
+                    if (b.x >= target.x && b.x <= target.x + target.w && b.y >= target.y && b.y <= target.y + target.h) {
+                        const fromFront = Math.sign(b.owner.x - target.x) === target.facing;
+                        target.takeDamage(b.dmg, b.owner, fromFront);
+                        hit = true;
+                        break;
+                    }
+                }
+                if (hit || b.life <= 0 || b.x < 0 || b.x > battleCanvas.width || b.y < 0 || b.y > battleCanvas.height) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // ビーム・テキスト更新
+            for (let i = beams.length - 1; i >= 0; i--) {
+                beams[i].life -= dt;
+                if (beams[i].life <= 0) beams.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                floatingTexts[i].y -= 36 * dt;
+                floatingTexts[i].life -= dt;
+                if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // オンライン状態送信
+            if (isMultiMode && multiChannel && battleState === 'fight') {
+                syncAccum += dt;
+                if (syncAccum >= 0.05) {
+                    syncAccum = 0;
+                    fighters.forEach(f => {
+                        if (f.isPlayer || (isRoomHost && !multiConnected[f.slotIndex])) {
+                            multiChannel.postMessage({
+                                type: 'battle-state',
+                                slot: f.slotIndex,
+                                x: f.x, y: f.y, vx: f.vx, vy: f.vy,
+                                facing: f.facing, hp: f.hp,
+                                attackAnim: f.attackAnim, attackDir: f.attackDir,
+                                appealTimer: f.appealTimer,
+                                specialHolding: f.specialHolding,
+                                punchBoostLevel: f.punchBoostLevel
+                            });
+                        }
+                    });
+                }
+            }
+
+            // 勝敗判定
+            if (battleState === 'fight') {
+                const alive = fighters.filter(f => f.hp > 0);
+                if (alive.length <= 1) {
+                    endBattle(alive[0] || null);
+                }
+            }
+        }
+
+        // 描画
+        bCtx.save();
+        if (shake > 0) {
+            bCtx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+            shake = Math.max(0, shake - 40 * rawDt);
+        }
+        drawDreamcorePoolStage();
+        fighters.forEach(f => f.draw(bCtx));
+
+        // 弾
+        bullets.forEach(b => {
+            bCtx.fillStyle = '#38bdf8';
+            bCtx.strokeStyle = '#0f172a';
+            bCtx.lineWidth = 2;
+            bCtx.beginPath();
+            bCtx.arc(b.x, b.y, 8, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.stroke();
+        });
+
+        // ビーム
+        beams.forEach(bm => {
+            const alpha = bm.life / bm.maxLife;
+            bCtx.save();
+            bCtx.globalAlpha = alpha;
+            bCtx.fillStyle = '#38bdf8';
+            const rx = bm.dir === 1 ? bm.x : bm.x - bm.len;
+            bCtx.fillRect(rx, bm.y - bm.thick / 2, bm.len, bm.thick);
+            bCtx.fillStyle = '#ffffff';
+            bCtx.fillRect(rx, bm.y - bm.thick / 4, bm.len, bm.thick / 2);
+            bCtx.restore();
+        });
+
+        // ダメージテキスト
+        floatingTexts.forEach(ft => {
+            bCtx.save();
+            bCtx.globalAlpha = ft.life / ft.maxLife;
+            bCtx.font = '900 22px Inter, sans-serif';
+            bCtx.textAlign = 'center';
+            bCtx.strokeStyle = '#0f172a';
+            bCtx.lineWidth = 4;
+            bCtx.strokeText(ft.text, ft.x, ft.y);
+            bCtx.fillStyle = ft.color;
+            bCtx.fillText(ft.text, ft.x, ft.y);
+            bCtx.restore();
+        });
+        bCtx.restore();
+
+        updateHUD();
+        rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+}
+
+function generateRoomCode() {
+    return String(Math.floor(10000 + Math.random() * 90000));
+}
+
+function guardStoryClear() {
+    return isStoryCleared();
+}
+
+function closeMultiNetwork() {
+    if (hostConn) {
+        try { hostConn.close(); } catch (e) {}
+        hostConn = null;
+    }
+    clientConns.forEach(c => {
+        try { c.close(); } catch (e) {}
+    });
+    clientConns = [];
+    if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+    }
+    multiChannel = null;
+}
+
+function handleMultiMessage(msg, fromConn = null) {
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'join' && isRoomHost) {
+        let assigned = -1;
+        for (let i = 1; i < 4; i++) {
+            if (!multiConnected[i] && !multiRemovedSlots[i]) {
+                assigned = i;
+                break;
+            }
+        }
+        if (assigned === -1) {
+            if (fromConn) fromConn.send({ type: 'room-full' });
+            return;
+        }
+        if (fromConn) fromConn._slot = assigned;
+        multiConnected[assigned] = true;
+        multiReady[assigned] = false;
+        multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
+
+        const joinPayload = {
+            type: 'joined',
+            joinerId: msg.joinerId,
+            slot: assigned,
+            selectedSlotIds,
+            multiReady,
+            multiConnected,
+            multiRemovedSlots,
+            multiProfiles,
+            battlePlayerCount,
+            stageKey: selectedStageKey
+        };
+        multiChannel.postMessage(joinPayload);
+        renderSelectScreen();
+        showToast(`${assigned + 1}P が参加しました！`);
+    } else if (msg.type === 'room-full' && !isRoomHost) {
+        showToast('この部屋は満員です！');
+        closeMultiNetwork();
+        isMultiMode = false;
+    } else if (msg.type === 'joined' && !isRoomHost) {
+        if (msg.joinerId === window._myJoinerId) {
+            const wasConfirmed = window._multiJoinedConfirmed;
+            mySlotIndex = msg.slot;
+            window._multiJoinedConfirmed = true;
+            if (!wasConfirmed) {
+                showScreen('screen-select');
+                showToast(`部屋 ${multiRoomCode} に ${msg.slot + 1}P として接続しました！`);
+            }
+        }
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        if (msg.stageKey) selectedStageKey = msg.stageKey;
+        renderSelectScreen();
+    } else if (msg.type === 'sync') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
+        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
+        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
+        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        renderSelectScreen();
+    } else if (msg.type === 'pick') {
+        if (typeof msg.slot === 'number' && msg.fighterId) {
+            selectedSlotIds[msg.slot] = msg.fighterId;
+            if (isRoomHost) multiChannel.postMessage(msg);
+            renderSelectScreen();
+        }
+    } else if (msg.type === 'ready') {
+        if (typeof msg.slot === 'number') {
+            multiReady[msg.slot] = Boolean(msg.ready);
+            if (isRoomHost) {
+                multiChannel.postMessage({
+                    type: 'sync',
+                    selectedSlotIds,
+                    multiReady,
+                    multiConnected,
+                    multiRemovedSlots,
+                    multiProfiles,
+                    battlePlayerCount
+                });
+            }
+            renderSelectScreen();
+        }
+    } else if (msg.type === 'stage-pick') {
+        if (msg.stageKey) {
+            selectedStageKey = msg.stageKey;
+            renderStageSelectScreen();
+        }
+    } else if (msg.type === 'goto-stage') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        if (msg.stageKey) selectedStageKey = msg.stageKey;
+        showScreen('screen-stage-select');
+    } else if (msg.type === 'start') {
+        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
+        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
+        isStoryBattle = false;
+        currentBattleBgKey = msg.stageKey || null;
+        showScreen('screen-battle');
+    } else if (msg.type === 'battle-state' && battleState === 'fight') {
+        if (isRoomHost) {
+            clientConns.forEach(c => {
+                if (c !== fromConn && c.open) c.send(msg);
+            });
+        }
+        const target = fighters.find(f => f.slotIndex === msg.slot);
+        if (target && target !== p1) {
+            target.x = msg.x;
+            target.y = msg.y;
+            target.vx = msg.vx;
+            target.vy = msg.vy;
+            target.facing = msg.facing;
+            target.hp = msg.hp;
+            target.attackAnim = msg.attackAnim;
+            target.attackDir = msg.attackDir;
+            target.appealTimer = msg.appealTimer;
+            target.specialHolding = msg.specialHolding;
+            target.punchBoostLevel = msg.punchBoostLevel;
+        }
+    }
 }
 
 function setupHostPeer(code) {
@@ -3643,51 +4093,57 @@ document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     joinHostPeer(code);
 });
 
-document.getElementById('btn-to-creator').addEventListener('click', () => {
+document.getElementById('btn-to-story').addEventListener('click', () => {
+    startStoryMode();
+});
+document.getElementById('btn-to-multi').addEventListener('click', () => {
     if (!guardStoryClear()) return;
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    showScreen('screen-creator-menu');
+    showScreen('screen-multi-menu');
 });
-document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-cmenu-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
-document.getElementById('btn-list-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false;
-    storyReturnToStory = false;
-    editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-select-back').addEventListener('click', () => {
+document.getElementById('btn-multi-back').addEventListener('click', () => {
     isMultiMode = false;
     closeMultiNetwork();
     showScreen('screen-title');
 });
-
-document.getElementById('btn-story-back').addEventListener('click', () => {
-    isStoryMode = false;
-    showScreen('screen-title');
+document.getElementById('btn-ready-toggle').addEventListener('click', () => {
+    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
+    if (multiChannel) {
+        multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
+    }
+    renderSelectScreen();
 });
-document.getElementById('btn-prebattle-back').addEventListener('click', () => {
-    isStoryMode = false;
+document.getElementById('btn-start-match').addEventListener('click', () => {
+    if (isMultiMode) {
+        if (!isRoomHost || !areAllMultiPlayersReady()) return;
+        if (multiChannel) {
+            multiChannel.postMessage({
+                type: 'goto-stage',
+                selectedSlotIds,
+                battlePlayerCount,
+                stageKey: selectedStageKey
+            });
+        }
+    }
+    showScreen('screen-stage-select');
+});
+document.getElementById('btn-stage-back').addEventListener('click', () => {
+    showScreen('screen-select');
+});
+document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
+    if (isMultiMode && !isRoomHost) return;
+    const stageKey = selectedStageKey === 'RANDOM'
+        ? Object.keys(STAGE_BG_FILES)[Math.floor(Math.random() * Object.keys(STAGE_BG_FILES).length)]
+        : selectedStageKey;
+    currentBattleBgKey = stageKey;
     isStoryBattle = false;
-    showScreen('screen-title');
-});
-document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
-    storyReturnToPrebattle = true;
-    storyReturnToStory = false;
-    const pData = fighterRoster.find(f => f.id === selectedP1Id);
-    editingFighterId = (pData && !pData.isDefault) ? pData.id : null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-prebattle-start').addEventListener('click', () => {
-    isStoryBattle = true;
+    if (isMultiMode && multiChannel) {
+        multiChannel.postMessage({
+            type: 'start',
+            selectedSlotIds,
+            battlePlayerCount,
+            stageKey
+        });
+    }
     showScreen('screen-battle');
 });
 document.getElementById('btn-credits-title').addEventListener('click', () => {
