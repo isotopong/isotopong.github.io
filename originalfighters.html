@@ -2186,7 +2186,7 @@ function updateSelectSlotButtons() {
             return;
         }
         const label = getSlotLabel(idx);
-        const activeIdx = isMultiMode ? mySlotIndex : selectingSlot;
+        const activeIdx = isMultiMode ? (isRoomHost ? selectingSlot : mySlotIndex) : selectingSlot;
         if (activeIdx === idx) {
             btn.className = `slot-btn ${wClass} px-1.5 py-1 rounded-lg ${getSlotColors(idx).btn} whitespace-nowrap`;
             btn.textContent = `${label}`;
@@ -2213,7 +2213,7 @@ function renderSelectScreen() {
         <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900 border border-slate-600">RANDOM</span>
     `;
     randCard.addEventListener('click', () => {
-        const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+        const targetSlot = isMultiMode ? (isRoomHost ? selectingSlot : mySlotIndex) : selectingSlot;
         selectedSlotIds[targetSlot] = 'RANDOM';
         if (isMultiMode && multiChannel) {
             multiChannel.postMessage({ type: 'pick', slot: targetSlot, fighterId: 'RANDOM' });
@@ -2249,7 +2249,7 @@ function renderSelectScreen() {
         const img = card.querySelector('img');
         img.onerror = () => { img.onerror = null; img.src = getFallbackFighterImage(f); };
         card.addEventListener('click', () => {
-            const targetSlot = isMultiMode ? mySlotIndex : selectingSlot;
+            const targetSlot = isMultiMode ? (isRoomHost ? selectingSlot : mySlotIndex) : selectingSlot;
             selectedSlotIds[targetSlot] = f.id;
             if (targetSlot === 0) { selectedP1Id = f.id; playerData = f; }
             else if (targetSlot === 1) { selectedP2Id = f.id; }
@@ -2306,7 +2306,7 @@ function renderSelectScreen() {
 
         const box = document.createElement('button');
         box.type = 'button';
-        box.className = `bg-gradient-to-br ${col.card} rounded-2xl border-4 ${selectingSlot === s ? 'border-amber-300' : 'border-white'} p-2 flex items-center gap-2 text-white shadow-lg text-left min-w-0`;
+        box.className = `bg-gradient-to-br ${col.card} rounded-2xl border-4 ${(isMultiMode ? (isRoomHost ? selectingSlot : mySlotIndex) : selectingSlot) === s ? 'border-amber-300' : 'border-white'} p-2 flex items-center gap-2 text-white shadow-lg text-left min-w-0`;
         box.innerHTML = `
             <div class="${battlePlayerCount === 4 ? 'w-14 h-14' : 'w-24 h-24'} bg-checker rounded-xl border-2 border-white flex-shrink-0 overflow-hidden flex items-center justify-center">
                 ${isRandom
@@ -2331,6 +2331,7 @@ function renderSelectScreen() {
             remSpan.addEventListener('click', (e) => {
                 e.stopPropagation();
                 multiRemovedSlots[s] = true;
+                if (selectingSlot === s) selectingSlot = 0;
                 if (multiChannel) {
                     multiChannel.postMessage({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
                 }
@@ -2343,6 +2344,7 @@ function renderSelectScreen() {
         }
         box.addEventListener('click', () => {
             if (!isMultiMode) { selectingSlot = s; renderSelectScreen(); }
+            else if (isRoomHost && (s === mySlotIndex || (!multiConnected[s] && !multiRemovedSlots[s]))) { selectingSlot = s; renderSelectScreen(); }
         });
         panel.appendChild(box);
     }
@@ -3542,14 +3544,14 @@ function startBattle() {
     document.getElementById('hud-p2-hp-text').textContent = `${p2.maxHp} / ${p2.maxHp}`;
     document.getElementById('hud-timer').textContent = '99';
 
-    const hudBottom = document.getElementById('hud-bottom-4p');
-    if (!isStoryBattle && battlePlayerCount === 4 && fighters.length >= 4) {
-        hudBottom.classList.remove('hidden');
+    const bottomHud = document.getElementById('hud-bottom-4p');
+    if (fighters.length >= 4) {
+        bottomHud.classList.remove('hidden');
         const p3 = fighters[2], p4 = fighters[3];
-        document.getElementById('hud-p3-name').textContent = p3.name;
-        document.getElementById('hud-p4-name').textContent = p4.name;
         const t3 = FIGHTER_TYPES[p3.type] || FIGHTER_TYPES.punch;
         const t4 = FIGHTER_TYPES[p4.type] || FIGHTER_TYPES.punch;
+        document.getElementById('hud-p3-name').textContent = p3.name;
+        document.getElementById('hud-p4-name').textContent = p4.name;
         document.getElementById('hud-p3-type').textContent = t3.label;
         document.getElementById('hud-p3-type').className = `text-[10px] font-black px-2 py-0.5 rounded-full ${t3.badge}`;
         document.getElementById('hud-p4-type').textContent = t4.label;
@@ -3559,28 +3561,43 @@ function startBattle() {
         document.getElementById('hud-p3-hp-text').textContent = `${p3.maxHp} / ${p3.maxHp}`;
         document.getElementById('hud-p4-hp-text').textContent = `${p4.maxHp} / ${p4.maxHp}`;
     } else {
-        hudBottom.classList.add('hidden');
+        bottomHud.classList.add('hidden');
     }
-    updateHUD();
 
     document.getElementById('battle-overlay').classList.add('hidden');
-    const callEl = document.getElementById('battle-start-call');
-    const textEl = document.getElementById('battle-start-text');
-    callEl.classList.remove('hidden');
-    textEl.textContent = '3';
-    SoundFX.playChargeTick(1);
-    countdownTimers = [
-        setTimeout(() => { textEl.textContent = '2'; SoundFX.playChargeTick(1); }, 700),
-        setTimeout(() => { textEl.textContent = '1'; SoundFX.playChargeTick(2); }, 1400),
-        setTimeout(() => { textEl.textContent = 'FIGHT!'; SoundFX.playChargeTick(3); battleState = 'fight'; }, 2100),
-        setTimeout(() => { callEl.classList.add('hidden'); }, 2700)
+    const callBox = document.getElementById('battle-start-call');
+    const callText = document.getElementById('battle-start-text');
+    callBox.classList.remove('hidden');
+    const seq = [
+        { t: '3', delay: 0 },
+        { t: '2', delay: 800 },
+        { t: '1', delay: 1600 },
+        { t: 'FIGHT!', delay: 2400 }
     ];
+    seq.forEach(step => {
+        countdownTimers.push(setTimeout(() => {
+            callText.textContent = step.t;
+            SoundFX.playChargeTick(step.t === 'FIGHT!' ? 3 : 1);
+            if (step.t === 'FIGHT!') battleState = 'fight';
+        }, step.delay));
+    });
+    countdownTimers.push(setTimeout(() => callBox.classList.add('hidden'), 3200));
 
     lastFrameTime = performance.now();
     rafId = requestAnimationFrame(battleLoop);
 }
 
-// ==================== PeerJS マルチプレイ通信 ====================
+// ==================== マルチプレイ（PeerJS オンライン通信） ====================
+const PEER_CONFIG = {
+    config: {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+    }
+};
+
 function generateRoomCode() {
     return String(Math.floor(10000 + Math.random() * 90000));
 }
@@ -3593,324 +3610,223 @@ function closeMultiConnection() {
     multiChannel = null;
 }
 
-function handleMultiMessage(msg, fromConn = null) {
-    if (!msg || typeof msg !== 'object') return;
+function sendMulti(msg) {
+    if (isRoomHost) {
+        guestConns.forEach(c => { if (c && c.open) c.send(msg); });
+    } else if (hostConn && hostConn.open) {
+        hostConn.send(msg);
+    }
+}
 
-    if (msg.type === 'join' && isRoomHost) {
-        let assigned = -1;
-        for (let i = 1; i < 4; i++) {
-            if (!multiConnected[i] && !multiRemovedSlots[i]) { assigned = i; break; }
-        }
-        if (assigned === -1) {
-            if (fromConn) {
-                fromConn.send({ type: 'room-full' });
-                setTimeout(() => { try { fromConn.close(); } catch (e) {} }, 200);
+function startMultiRematch() {
+    multiRematchReady = [false, false, false, false];
+    const keysBg = Object.keys(STAGE_BG_FILES);
+    if (selectedStageKey === 'RANDOM') currentBattleBgKey = keysBg[Math.floor(Math.random() * keysBg.length)];
+    else currentBattleBgKey = selectedStageKey;
+    resolvedSlotIds = selectedSlotIds.map(v => v === 'RANDOM'
+        ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
+        : v
+    );
+    if (isRoomHost && multiChannel) {
+        multiChannel.postMessage({ type: 'start', bgKey: currentBattleBgKey, battlePlayerCount, resolvedSlotIds, multiFighterData, multiRemovedSlots });
+    }
+    showScreen('screen-battle');
+}
+
+function handleMultiMessage(msg, senderConn = null) {
+    if (!msg || !msg.type) return;
+    if (isRoomHost && msg.type === 'join') {
+        const assigned = [1, 2, 3].find(i => !multiConnected[i]);
+        if (assigned !== undefined) {
+            multiConnected[assigned] = true;
+            multiRemovedSlots[assigned] = false;
+            if (selectingSlot === assigned) selectingSlot = 0;
+            multiReady[assigned] = false;
+            if (msg.profile) multiProfiles[assigned] = msg.profile;
+            if (senderConn) {
+                senderConn.slotIndex = assigned;
+                senderConn.send({ type: 'welcome', slot: assigned, selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
             }
-            return;
+            sendMulti({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
+            renderSelectScreen();
+            showToast(`${assigned + 1}P が参加しました！`);
+        } else if (senderConn) {
+            senderConn.send({ type: 'full' });
         }
-        multiConnected[assigned] = true;
-        multiReady[assigned] = false;
-        multiProfiles[assigned] = msg.profile || { nickname: `${assigned + 1}P`, upper: '新入りの', lower: 'ファイター' };
-        if (fromConn) fromConn._slotIndex = assigned;
-        multiChannel.postMessage({
-            type: 'joined',
-            joinerId: msg.joinerId,
-            slot: assigned,
-            selectedSlotIds,
-            multiReady,
-            multiConnected,
-            multiRemovedSlots,
-            multiProfiles,
-            multiFighterData,
-            battlePlayerCount,
-            stageKey: selectedStageKey
-        });
-        renderSelectScreen();
-        showToast(`${assigned + 1}P が参加しました！`);
-    } else if (msg.type === 'room-full' && !isRoomHost) {
+    } else if (!isRoomHost && msg.type === 'welcome') {
+        mySlotIndex = msg.slot;
+        selectedSlotIds = msg.selectedSlotIds;
+        multiReady = msg.multiReady;
+        multiConnected = msg.multiConnected;
+        if (msg.multiRemovedSlots) multiRemovedSlots = msg.multiRemovedSlots;
+        if (msg.multiProfiles) multiProfiles = msg.multiProfiles;
+        if (msg.multiFighterData) Object.assign(multiFighterData, msg.multiFighterData);
+        battlePlayerCount = 4;
+        document.getElementById('join-room-modal').classList.add('hidden');
+        showScreen('screen-select');
+        showToast(`${mySlotIndex + 1}P として部屋に参加しました！`);
+    } else if (!isRoomHost && msg.type === 'full') {
         showToast('この部屋は満員です！');
         closeMultiConnection();
         isMultiMode = false;
-    } else if (msg.type === 'joined' && !isRoomHost) {
-        const isMe = msg.joinerId === window._myJoinerId;
-        if (isMe) mySlotIndex = msg.slot;
-        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
-        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
-        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
-        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
-        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
-            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
-        }
-        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-        if (msg.stageKey) selectedStageKey = msg.stageKey;
-        if (isMe) {
-            showScreen('screen-select');
-            showToast(`部屋 ${multiRoomCode} に参加しました！`);
-        } else {
-            renderSelectScreen();
-        }
-    } else if (msg.type === 'sync') {
-        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-        if (Array.isArray(msg.multiReady)) multiReady = [...msg.multiReady];
-        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
-        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
-        if (Array.isArray(msg.multiProfiles)) multiProfiles = [...msg.multiProfiles];
-        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
-            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
-        }
-        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-        renderSelectScreen();
     } else if (msg.type === 'pick') {
-        if (typeof msg.slot === 'number' && msg.fighterId) {
-            selectedSlotIds[msg.slot] = msg.fighterId;
-            if (msg.fighterData && msg.fighterData.id) {
-                multiFighterData[msg.fighterData.id] = msg.fighterData;
-            }
-            if (isRoomHost) {
-                guestConns.forEach(c => { if (c !== fromConn && c.open) c.send(msg); });
-            }
-            renderSelectScreen();
+        selectedSlotIds[msg.slot] = msg.fighterId;
+        if (msg.fighterData) multiFighterData[msg.fighterId] = msg.fighterData;
+        if (isRoomHost) {
+            guestConns.forEach(c => { if (c && c.open && c !== senderConn) c.send(msg); });
         }
+        renderSelectScreen();
     } else if (msg.type === 'ready') {
-        if (typeof msg.slot === 'number') {
-            multiReady[msg.slot] = Boolean(msg.ready);
-            if (isRoomHost) {
-                guestConns.forEach(c => { if (c !== fromConn && c.open) c.send(msg); });
-            }
-            renderSelectScreen();
+        multiReady[msg.slot] = msg.ready;
+        if (isRoomHost) {
+            guestConns.forEach(c => { if (c && c.open && c !== senderConn) c.send(msg); });
         }
-    } else if (msg.type === 'stage-pick') {
-        if (msg.stageKey) {
-            selectedStageKey = msg.stageKey;
-            renderStageSelectScreen();
-        }
-    } else if (msg.type === 'goto-stage') {
-        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-        if (msg.stageKey) selectedStageKey = msg.stageKey;
+        renderSelectScreen();
+    } else if (msg.type === 'sync') {
+        selectedSlotIds = msg.selectedSlotIds;
+        multiReady = msg.multiReady;
+        multiConnected = msg.multiConnected;
+        if (msg.multiRemovedSlots) multiRemovedSlots = msg.multiRemovedSlots;
+        if (msg.multiProfiles) multiProfiles = msg.multiProfiles;
+        if (msg.multiFighterData) Object.assign(multiFighterData, msg.multiFighterData);
+        battlePlayerCount = 4;
+        renderSelectScreen();
+    } else if (msg.type === 'to-stage-select') {
+        if (typeof msg.stageKey === 'string') selectedStageKey = msg.stageKey;
         showScreen('screen-stage-select');
-    } else if (msg.type === 'goto-select') {
+    } else if (msg.type === 'to-char-select') {
         multiReady = [false, false, false, false];
         multiRematchReady = [false, false, false, false];
         showScreen('screen-select');
-    } else if (msg.type === 'start') {
-        if (Array.isArray(msg.selectedSlotIds)) selectedSlotIds = [...msg.selectedSlotIds];
-        if (Array.isArray(msg.resolvedSlotIds)) resolvedSlotIds = [...msg.resolvedSlotIds];
-        else resolvedSlotIds = null;
-        if (msg.multiFighterData && typeof msg.multiFighterData === 'object') {
-            multiFighterData = { ...multiFighterData, ...msg.multiFighterData };
+    } else if (msg.type === 'rematch-ready') {
+        multiRematchReady[msg.slot] = Boolean(msg.ready);
+        if (isRoomHost) {
+            guestConns.forEach(c => { if (c && c.open && c !== senderConn) c.send(msg); });
+            updateRematchButtonUI();
+            if (areAllRematchReady()) startMultiRematch();
+        } else {
+            updateRematchButtonUI();
         }
-        if (typeof msg.battlePlayerCount === 'number') battlePlayerCount = msg.battlePlayerCount;
-        if (Array.isArray(msg.multiConnected)) multiConnected = [...msg.multiConnected];
-        if (Array.isArray(msg.multiRemovedSlots)) multiRemovedSlots = [...msg.multiRemovedSlots];
-        isStoryBattle = false;
-        currentBattleBgKey = msg.stageKey || null;
-        if (!document.getElementById('screen-battle').classList.contains('hidden')) startBattle();
-        else showScreen('screen-battle');
+    } else if (msg.type === 'stage-pick') {
+        selectedStageKey = msg.stageKey;
+        if (!document.getElementById('screen-stage-select').classList.contains('hidden')) {
+            renderStageSelectScreen();
+        }
     } else if (msg.type === 'input' && isRoomHost) {
         const s = msg.slot;
-        if (typeof s === 'number' && s >= 1 && s < 4) {
-            const targetF = fighters.find(f => f.slotIndex === s);
+        const targetF = fighters.find(f => f.slotIndex === s);
+        if (typeof msg.moveDir === 'number') multiInputs[s].moveDir = msg.moveDir;
+        if (typeof msg.special === 'boolean') multiInputs[s].special = msg.special;
+        if (msg.action && targetF && battleState === 'fight') {
             if (msg.action === 'jump') triggerJump(targetF);
             else if (msg.action === 'attack') triggerAttack(targetF, msg.dir);
             else if (msg.action === 'dash') triggerDash(targetF);
-            else if (msg.action === 'appeal' && targetF) { targetF.appealTimer = 0.8; SoundFX.playAppeal(); }
-            else {
-                multiInputs[s] = { moveDir: msg.moveDir || 0, special: Boolean(msg.special) };
-            }
+            else if (msg.action === 'appeal') { targetF.appealTimer = 0.8; SoundFX.playAppeal(); }
         }
     } else if (msg.type === 'state' && !isRoomHost) {
-        if (typeof msg.battleTime === 'number') battleTime = msg.battleTime;
-        if (msg.battleState && battleState !== 'ended') battleState = msg.battleState;
-        if (Array.isArray(msg.fighters)) {
-            msg.fighters.forEach(sf => {
-                const f = fighters.find(x => x.slotIndex === sf.slotIndex);
-                if (f) {
-                    f.x = sf.x; f.y = sf.y; f.vx = sf.vx; f.vy = sf.vy;
-                    f.facing = sf.facing; f.hp = sf.hp;
-                    f.attackAnim = sf.attackAnim; f.attackDir = sf.attackDir;
-                    f.hurtTimer = sf.hurtTimer; f.appealTimer = sf.appealTimer;
-                    f.specialHolding = sf.specialHolding; f.punchBoostLevel = sf.punchBoostLevel;
-                    f.chargeTime = sf.chargeTime;
-                }
-            });
-        }
-        if (Array.isArray(msg.bullets)) bullets = msg.bullets.map(b => ({ ...b, owner: null, dmg: 0, life: 1 }));
-        if (Array.isArray(msg.beams)) beams = msg.beams.map(bm => ({ ...bm }));
+        battleTime = msg.battleTime;
+        if (msg.battleState === 'fight' && battleState !== 'fight') battleState = 'fight';
+        (msg.fighters || []).forEach(sf => {
+            const lf = fighters.find(f => f.slotIndex === sf.slotIndex);
+            if (!lf) return;
+            lf.x = sf.x; lf.y = sf.y; lf.vx = sf.vx; lf.vy = sf.vy;
+            lf.facing = sf.facing; lf.hp = sf.hp;
+            lf.attackAnim = sf.attackAnim; lf.attackDir = sf.attackDir;
+            lf.hurtTimer = sf.hurtTimer; lf.appealTimer = sf.appealTimer;
+            lf.specialHolding = sf.specialHolding; lf.punchBoostLevel = sf.punchBoostLevel;
+            lf.chargeTime = sf.chargeTime;
+        });
+        bullets = (msg.bullets || []).map(b => ({ ...b }));
+        beams = (msg.beams || []).map(bm => ({ ...bm }));
     } else if (msg.type === 'end' && !isRoomHost) {
-        const w = msg.winnerSlot >= 0 ? fighters.find(f => f.slotIndex === msg.winnerSlot) : null;
-        endBattle(w || 'draw');
-    } else if (msg.type === 'rematch-vote' && isRoomHost) {
-        if (typeof msg.slot === 'number') {
-            multiRematchReady[msg.slot] = Boolean(msg.ready);
-            if (multiChannel) multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
-            updateRematchButtonUI();
-            if (areAllRematchReady()) {
-                multiRematchReady = [false, false, false, false];
-                resolvedSlotIds = selectedSlotIds.map(id => {
-                    if (id === 'RANDOM') {
-                        const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
-                        if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
-                        return picked.id;
-                    }
-                    return id;
-                });
-                if (multiChannel) {
-                    multiChannel.postMessage({
-                        type: 'start',
-                        selectedSlotIds,
-                        resolvedSlotIds,
-                        multiFighterData,
-                        battlePlayerCount,
-                        multiConnected,
-                        multiRemovedSlots,
-                        stageKey: currentBattleBgKey
-                    });
-                }
-                startBattle();
-            }
-        }
-    } else if (msg.type === 'rematch-sync' && !isRoomHost) {
-        if (Array.isArray(msg.multiRematchReady)) {
-            multiRematchReady = [...msg.multiRematchReady];
-            updateRematchButtonUI();
-        }
+        const w = msg.winnerSlot >= 0 ? fighters.find(f => f.slotIndex === msg.winnerSlot) : 'draw';
+        endBattle(w || p2 || p1);
+    } else if (msg.type === 'start') {
+        currentBattleBgKey = msg.bgKey;
+        battlePlayerCount = msg.battlePlayerCount;
+        if (Array.isArray(msg.resolvedSlotIds)) resolvedSlotIds = msg.resolvedSlotIds;
+        if (msg.multiRemovedSlots) multiRemovedSlots = msg.multiRemovedSlots;
+        if (msg.multiFighterData) Object.assign(multiFighterData, msg.multiFighterData);
+        isStoryBattle = false;
+        showScreen('screen-battle');
     }
 }
 
 function setupHostPeer(code) {
     closeMultiConnection();
     multiRoomCode = code;
-    if (typeof Peer === 'undefined') { showToast('PeerJSの読み込みに失敗しました'); return; }
-    multiChannel = {
-        postMessage(msg) { guestConns.forEach(c => { if (c && c.open) c.send(msg); }); },
-        close() { closeMultiConnection(); }
-    };
-    peer = new Peer(PEER_PREFIX + code);
+    multiChannel = { postMessage: (msg) => sendMulti(msg) };
+    peer = new Peer(PEER_PREFIX + code, PEER_CONFIG);
     peer.on('open', () => {
         showScreen('screen-select');
-        showToast(`部屋コード: ${code}（最大4人）`);
+        showToast(`部屋コード ${code} を発行しました！`);
     });
     peer.on('connection', (conn) => {
         guestConns.push(conn);
         conn.on('data', (data) => handleMultiMessage(data, conn));
         conn.on('close', () => {
-            guestConns = guestConns.filter(c => c !== conn);
-            if (typeof conn._slotIndex === 'number') {
-                multiConnected[conn._slotIndex] = false;
-                multiReady[conn._slotIndex] = false;
-                multiProfiles[conn._slotIndex] = null;
-                multiChannel.postMessage({
-                    type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount
-                });
+            if (conn.slotIndex !== undefined) {
+                multiConnected[conn.slotIndex] = false;
+                multiReady[conn.slotIndex] = false;
+                multiProfiles[conn.slotIndex] = null;
+                sendMulti({ type: 'sync', selectedSlotIds, multiReady, multiConnected, multiRemovedSlots, multiProfiles, multiFighterData, battlePlayerCount });
                 renderSelectScreen();
             }
+            guestConns = guestConns.filter(c => c !== conn);
         });
     });
     peer.on('error', (err) => {
-        showToast(err && err.type === 'unavailable-id' ? '同じ部屋コードが使用中です。もう一度お試しください' : '通信エラーが発生しました');
-        closeMultiConnection();
-        isMultiMode = false;
+        console.error(err);
+        showToast('接続エラーが発生しました。');
     });
 }
 
 function setupGuestPeer(code) {
     closeMultiConnection();
     multiRoomCode = code;
-    if (typeof Peer === 'undefined') { showToast('PeerJSの読み込みに失敗しました'); return; }
-    let connected = false;
-    peer = new Peer();
+    multiChannel = { postMessage: (msg) => sendMulti(msg) };
+    peer = new Peer(PEER_CONFIG);
     peer.on('open', () => {
         hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
-        multiChannel = {
-            postMessage(msg) { if (hostConn && hostConn.open) hostConn.send(msg); },
-            close() { closeMultiConnection(); }
-        };
         hostConn.on('open', () => {
-            connected = true;
-            hostConn.send({
-                type: 'join',
-                joinerId: window._myJoinerId,
-                profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }
-            });
+            hostConn.send({ type: 'join', profile: { nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower } });
         });
         hostConn.on('data', (data) => handleMultiMessage(data, hostConn));
-        hostConn.on('close', () => {
-            if (connected && isMultiMode) {
-                showToast('ホストとの接続が切れました');
-                isMultiMode = false;
-                closeMultiConnection();
-                showScreen('screen-title');
-            }
-        });
         hostConn.on('error', () => {
-            showToast(`部屋 ${code} に接続できませんでした`);
-            isMultiMode = false;
-            closeMultiConnection();
+            showToast('部屋に接続できませんでした。コードを確認してください。');
         });
     });
     peer.on('error', () => {
-        showToast(`部屋 ${code} が見つかりませんでした`);
-        isMultiMode = false;
-        closeMultiConnection();
+        showToast('部屋が見つかりませんでした。');
     });
 }
 
-// ==================== UI イベントリスナー ====================
+// ==================== ボタンイベント ====================
 document.getElementById('btn-to-story').addEventListener('click', () => startStoryMode());
 document.getElementById('btn-to-solo').addEventListener('click', () => {
-    isMultiMode = false; isStoryMode = false; isStoryBattle = false;
+    isStoryMode = false;
+    isStoryBattle = false;
+    isMultiMode = false;
+    battlePlayerCount = 2;
+    selectingSlot = 0;
     showScreen('screen-select');
 });
 document.getElementById('btn-to-multi').addEventListener('click', () => {
+    isStoryMode = false;
+    isStoryBattle = false;
     showScreen('screen-multi-menu');
 });
-document.getElementById('btn-to-creator').addEventListener('click', () => {
-    showScreen('screen-creator-menu');
-});
-document.getElementById('btn-open-encyclopedia').addEventListener('click', () => {
-    if (!isStoryCleared()) { showToast('まずはストーリーモードをクリアしよう！'); return; }
-    showScreen('screen-encyclopedia');
-});
-document.getElementById('btn-encyc-back-title').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-encyc-detail-back').addEventListener('click', () => showScreen('screen-encyclopedia'));
-
 document.getElementById('btn-multi-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-cmenu-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
-document.getElementById('btn-list-new').addEventListener('click', () => {
-    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null;
-    showScreen('screen-creator');
-});
-document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
-document.getElementById('btn-creator-back').addEventListener('click', () => {
-    if (storyReturnToPrebattle) { storyReturnToPrebattle = false; openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey); return; }
-    if (storyReturnToStory) { storyReturnToStory = false; isStoryMode = false; showScreen('screen-title'); return; }
-    showScreen('screen-fighter-list');
-});
-document.getElementById('btn-story-back').addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
-document.getElementById('btn-prebattle-back').addEventListener('click', () => { isStoryMode = false; showScreen('screen-title'); });
-document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
-    storyReturnToPrebattle = true; editingFighterId = selectedP1Id; showScreen('screen-creator');
-});
-document.getElementById('btn-prebattle-start').addEventListener('click', () => {
-    isStoryBattle = true; showScreen('screen-battle');
-});
-document.getElementById('btn-credits-title').addEventListener('click', () => {
-    isStoryMode = false; showScreen('screen-title');
-});
-
 document.getElementById('btn-create-room').addEventListener('click', () => {
-    isMultiMode = true; isRoomHost = true; mySlotIndex = 0;
+    isMultiMode = true; isRoomHost = true; mySlotIndex = 0; selectingSlot = 0;
     multiReady = [false, false, false, false];
     multiConnected = [true, false, false, false];
     multiRemovedSlots = [false, false, false, false];
     multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
+    selectedSlotIds.forEach(id => {
+        const f = fighterRoster.find(item => item.id === id);
+        if (f && !f.isDefault) multiFighterData[f.id] = f;
+    });
     battlePlayerCount = 4;
     setupHostPeer(generateRoomCode());
 });
@@ -3918,28 +3834,77 @@ document.getElementById('btn-open-join-modal').addEventListener('click', () => {
     document.getElementById('input-room-code').value = '';
     document.getElementById('join-room-modal').classList.remove('hidden');
 });
-document.getElementById('btn-join-room-cancel').addEventListener('click', () => document.getElementById('join-room-modal').classList.add('hidden'));
+document.getElementById('btn-join-room-cancel').addEventListener('click', () => {
+    document.getElementById('join-room-modal').classList.add('hidden');
+});
 document.getElementById('btn-join-room-ok').addEventListener('click', () => {
     const code = document.getElementById('input-room-code').value.trim();
-    if (!/^\d{5}$/.test(code)) { showToast('5桁の数字を入力してね！'); return; }
-    document.getElementById('join-room-modal').classList.add('hidden');
-    isMultiMode = true; isRoomHost = false; mySlotIndex = 1;
-    window._myJoinerId = genId();
-    multiReady = [false, false, false, false];
-    multiConnected = [true, false, false, false];
-    multiRemovedSlots = [false, false, false, false];
-    battlePlayerCount = 4;
-    showToast(`部屋 ${code} に接続中…`);
+    if (!/^\d{5}$/.test(code)) { showToast('5桁の数字を入力してください'); return; }
+    isMultiMode = true; isRoomHost = false;
     setupGuestPeer(code);
+});
+document.getElementById('btn-ready-toggle').addEventListener('click', () => {
+    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
+    if (multiChannel) multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
+    renderSelectScreen();
+});
+
+document.getElementById('btn-to-creator').addEventListener('click', () => showScreen('screen-creator-menu'));
+document.getElementById('btn-cmenu-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-cmenu-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null; showScreen('screen-creator');
+});
+document.getElementById('btn-cmenu-list').addEventListener('click', () => showScreen('screen-fighter-list'));
+document.getElementById('btn-list-new').addEventListener('click', () => {
+    storyReturnToPrebattle = false; storyReturnToStory = false; editingFighterId = null; showScreen('screen-creator');
+});
+document.getElementById('btn-list-back').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-delete-cancel').addEventListener('click', () => {
+    pendingDeleteId = null;
+    document.getElementById('delete-confirm-modal').classList.add('hidden');
+});
+document.getElementById('btn-delete-ok').addEventListener('click', () => {
+    if (pendingDeleteId) {
+        fighterRoster = fighterRoster.filter(item => item.id !== pendingDeleteId);
+        if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
+        if (selectedP2Id === pendingDeleteId) selectedP2Id = (fighterRoster[1] || fighterRoster[0]).id;
+        selectedSlotIds = selectedSlotIds.map(id => id === pendingDeleteId ? fighterRoster[0].id : id);
+        saveRoster(fighterRoster);
+        pendingDeleteId = null;
+        renderFighterList();
+        showToast('削除しました');
+    }
+    document.getElementById('delete-confirm-modal').classList.add('hidden');
+});
+
+document.getElementById('btn-story-back').addEventListener('click', () => {
+    isStoryMode = false; isStoryBattle = false; showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-back').addEventListener('click', () => {
+    isStoryMode = false; isStoryBattle = false; showScreen('screen-title');
+});
+document.getElementById('btn-prebattle-edit').addEventListener('click', () => {
+    storyReturnToPrebattle = true;
+    editingFighterId = selectedP1Id;
+    showScreen('screen-creator');
+});
+document.getElementById('btn-prebattle-start').addEventListener('click', () => {
+    isStoryBattle = true;
+    showScreen('screen-battle');
+});
+document.getElementById('btn-credits-title').addEventListener('click', () => {
+    isStoryMode = false; isStoryBattle = false; showScreen('screen-title');
+});
+document.getElementById('btn-story-unlock-ok').addEventListener('click', () => {
+    document.getElementById('story-unlock-modal').classList.add('hidden');
 });
 
 document.getElementById('btn-select-back').addEventListener('click', () => {
-    if (isMultiMode) { closeMultiConnection(); isMultiMode = false; }
-    showScreen('screen-title');
+    closeMultiConnection();
+    isMultiMode = false; isRoomHost = false; showScreen('screen-title');
 });
 document.querySelectorAll('.count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        if (isMultiMode) return;
         battlePlayerCount = Number(btn.dataset.count);
         document.querySelectorAll('.count-btn').forEach(b => {
             const active = Number(b.dataset.count) === battlePlayerCount;
@@ -3952,315 +3917,286 @@ document.querySelectorAll('.count-btn').forEach(btn => {
 });
 document.querySelectorAll('.slot-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        if (isMultiMode) return;
-        selectingSlot = Number(btn.dataset.slot);
+        const idx = Number(btn.dataset.slot);
+        if (isMultiMode) {
+            if (isRoomHost && (idx === mySlotIndex || (!multiConnected[idx] && !multiRemovedSlots[idx]))) {
+                selectingSlot = idx;
+                renderSelectScreen();
+            }
+            return;
+        }
+        selectingSlot = idx;
         renderSelectScreen();
     });
 });
-document.getElementById('btn-ready-toggle').addEventListener('click', () => {
-    if (!isMultiMode) return;
-    multiReady[mySlotIndex] = !multiReady[mySlotIndex];
-    if (multiChannel) multiChannel.postMessage({ type: 'ready', slot: mySlotIndex, ready: multiReady[mySlotIndex] });
-    renderSelectScreen();
-});
 document.getElementById('btn-start-match').addEventListener('click', () => {
-    if (isMultiMode) {
-        if (!isRoomHost || !areAllMultiPlayersReady()) return;
-        if (multiChannel) multiChannel.postMessage({ type: 'goto-stage', selectedSlotIds, battlePlayerCount, stageKey: selectedStageKey });
+    if (isMultiMode && (!isRoomHost || !areAllMultiPlayersReady())) return;
+    isStoryBattle = false;
+    if (isMultiMode && multiChannel) {
+        multiChannel.postMessage({ type: 'to-stage-select', stageKey: selectedStageKey });
     }
     showScreen('screen-stage-select');
 });
-
 document.getElementById('btn-stage-back').addEventListener('click', () => {
-    if (isMultiMode && isRoomHost && multiChannel) multiChannel.postMessage({ type: 'goto-select' });
-    showScreen('screen-select');
-});
-document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
-    if (isMultiMode && !isRoomHost) return;
-    const bgKeys = Object.keys(STAGE_BG_FILES);
-    const chosenBg = selectedStageKey === 'RANDOM' ? bgKeys[Math.floor(Math.random() * bgKeys.length)] : selectedStageKey;
-    currentBattleBgKey = chosenBg;
-    if (isMultiMode && multiChannel) {
-        resolvedSlotIds = selectedSlotIds.map(id => {
-            if (id === 'RANDOM') {
-                const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
-                if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
-                return picked.id;
-            }
-            const f = resolveMultiFighter(id);
-            if (f && !f.isDefault) multiFighterData[f.id] = f;
-            return id;
-        });
-        multiChannel.postMessage({
-            type: 'start',
-            selectedSlotIds,
-            resolvedSlotIds,
-            multiFighterData,
-            battlePlayerCount,
-            multiConnected,
-            multiRemovedSlots,
-            stageKey: chosenBg
-        });
-    }
-    isStoryBattle = false;
-    showScreen('screen-battle');
-});
-document.getElementById('btn-create-room').addEventListener('click', () => {
-    isMultiMode = true; isRoomHost = true; mySlotIndex = 0;
-    multiReady = [false, false, false, false];
-    multiConnected = [true, false, false, false];
-    multiRemovedSlots = [false, false, false, false];
-    multiProfiles = [{ nickname: playerProfile.nickname, upper: playerProfile.upper, lower: playerProfile.lower }, null, null, null];
-    selectedSlotIds.forEach(id => {
-        const f = fighterRoster.find(item => item.id === id);
-        if (f && !f.isDefault) multiFighterData[f.id] = f;
-    });
-    battlePlayerCount = 4;
-    setupHostPeer(generateRoomCode());
-});
-document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
-    if (isMultiMode && !isRoomHost) return;
-    const bgKeys = Object.keys(STAGE_BG_FILES);
-    const chosenBg = selectedStageKey === 'RANDOM' ? bgKeys[Math.floor(Math.random() * bgKeys.length)] : selectedStageKey;
-    currentBattleBgKey = chosenBg;
-    if (isMultiMode && multiChannel) {
-        resolvedSlotIds = selectedSlotIds.map(id => {
-            if (id === 'RANDOM') {
-                const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
-                if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
-                return picked.id;
-            }
-            const f = resolveMultiFighter(id);
-            if (f && !f.isDefault) multiFighterData[f.id] = f;
-            return id;
-        });
-        multiChannel.postMessage({
-            type: 'start',
-            selectedSlotIds,
-            resolvedSlotIds,
-            multiFighterData,
-            battlePlayerCount,
-            multiConnected,
-            multiRemovedSlots,
-            stageKey: chosenBg
-        });
-    }
-    isStoryBattle = false;
-    showScreen('screen-battle');
-});
-
-document.getElementById('btn-result-select').addEventListener('click', () => {
-    if (isStoryBattle) { isStoryBattle = false; showScreen('screen-story'); advanceStory(); return; }
     if (isMultiMode && isRoomHost && multiChannel) {
         multiReady = [false, false, false, false];
-        multiRematchReady = [false, false, false, false];
-        multiChannel.postMessage({ type: 'goto-select' });
+        multiChannel.postMessage({ type: 'to-char-select' });
     }
     showScreen('screen-select');
 });
-document.getElementById('btn-result-title').addEventListener('click', () => {
+document.getElementById('btn-stage-start-battle').addEventListener('click', () => {
+    if (isMultiMode && !isRoomHost) return;
     isStoryBattle = false;
+    const keysBg = Object.keys(STAGE_BG_FILES);
+    if (selectedStageKey === 'RANDOM') currentBattleBgKey = keysBg[Math.floor(Math.random() * keysBg.length)];
+    else currentBattleBgKey = selectedStageKey;
+    resolvedSlotIds = selectedSlotIds.map(v => v === 'RANDOM'
+        ? fighterRoster[Math.floor(Math.random() * fighterRoster.length)].id
+        : v
+    );
+    if (isMultiMode && multiChannel) {
+        multiChannel.postMessage({ type: 'start', bgKey: currentBattleBgKey, battlePlayerCount, resolvedSlotIds, multiFighterData, multiRemovedSlots });
+    }
     showScreen('screen-battle');
 });
+
+document.getElementById('btn-creator-back').addEventListener('click', () => {
+    if (storyReturnToPrebattle) {
+        storyReturnToPrebattle = false;
+        openStoryPrebattle(currentStoryEnemyId, currentBattleBgKey);
+    } else if (storyReturnToStory) {
+        storyReturnToStory = false;
+        isStoryMode = false;
+        showScreen('screen-title');
+    } else {
+        showScreen('screen-creator-menu');
+    }
+});
+
 document.getElementById('btn-rematch').addEventListener('click', () => {
     if (isMultiMode && !isStoryBattle) {
         multiRematchReady[mySlotIndex] = !multiRematchReady[mySlotIndex];
-        if (isRoomHost) {
-            if (multiChannel) multiChannel.postMessage({ type: 'rematch-sync', multiRematchReady });
-            updateRematchButtonUI();
-            if (areAllRematchReady()) {
-                multiRematchReady = [false, false, false, false];
-                resolvedSlotIds = selectedSlotIds.map(id => {
-                    if (id === 'RANDOM') {
-                        const picked = fighterRoster[Math.floor(Math.random() * fighterRoster.length)];
-                        if (picked && !picked.isDefault) multiFighterData[picked.id] = picked;
-                        return picked.id;
-                    }
-                    return id;
-                });
-                if (multiChannel) {
-                    multiChannel.postMessage({
-                        type: 'start',
-                        selectedSlotIds,
-                        resolvedSlotIds,
-                        multiFighterData,
-                        battlePlayerCount,
-                        multiConnected,
-                        multiRemovedSlots,
-                        stageKey: currentBattleBgKey
-                    });
-                }
-                startBattle();
-            }
-        } else {
-            if (multiChannel) multiChannel.postMessage({ type: 'rematch-vote', slot: mySlotIndex, ready: multiRematchReady[mySlotIndex] });
-            updateRematchButtonUI();
-        }
+        if (multiChannel) multiChannel.postMessage({ type: 'rematch-ready', slot: mySlotIndex, ready: multiRematchReady[mySlotIndex] });
+        updateRematchButtonUI();
+        if (isRoomHost && areAllRematchReady()) startMultiRematch();
         return;
     }
     startBattle();
 });
-
-// 削除確認モーダル
-document.getElementById('btn-delete-cancel').addEventListener('click', () => {
-    pendingDeleteId = null; document.getElementById('delete-confirm-modal').classList.add('hidden');
-});
-document.getElementById('btn-delete-ok').addEventListener('click', () => {
-    if (pendingDeleteId) {
-        fighterRoster = fighterRoster.filter(f => f.id !== pendingDeleteId);
-        saveRoster(fighterRoster);
-        if (selectedP1Id === pendingDeleteId) selectedP1Id = fighterRoster[0].id;
-        pendingDeleteId = null;
-        renderFighterList();
-        showToast('ファイターを削除しました');
+document.getElementById('btn-result-select').addEventListener('click', () => {
+    if (isStoryBattle) {
+        isStoryBattle = false;
+        showScreen('screen-story');
+        advanceStory();
+    } else if (isMultiMode && isRoomHost && multiChannel) {
+        multiReady = [false, false, false, false];
+        multiRematchReady = [false, false, false, false];
+        multiChannel.postMessage({ type: 'to-char-select' });
+        showScreen('screen-select');
+    } else {
+        showScreen('screen-select');
     }
-    document.getElementById('delete-confirm-modal').classList.add('hidden');
+});
+document.getElementById('btn-result-title').addEventListener('click', () => {
+    closeMultiConnection();
+    isMultiMode = false; isRoomHost = false; isStoryMode = false; isStoryBattle = false;
+    showScreen('screen-title');
 });
 
-// 実績一覧モーダル
-function renderAchievementsModal() {
-    const entries = Object.entries(TITLE_UNLOCKS);
-    const doneCount = entries.filter(([k]) => playerProfile.unlockedKeys.includes(k)).length;
-    document.getElementById('ach-count-done').textContent = doneCount;
-    document.getElementById('ach-count-total').textContent = entries.length;
-    document.getElementById('ach-progress-bar').style.width = `${entries.length ? (doneCount / entries.length) * 100 : 0}%`;
-
-    const listEl = document.getElementById('achievements-list');
-    listEl.innerHTML = '';
-
-    entries.forEach(([key, info]) => {
-        const unlocked = playerProfile.unlockedKeys.includes(key);
-        const card = document.createElement('div');
-        card.className = `flex flex-col justify-between gap-1.5 p-3 rounded-2xl border-2 shadow-sm ${unlocked ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-300'}`;
-        const condText = (info.secret && !unlocked) ? `ヒント：${info.hint}` : `条件：${info.desc}`;
-        const rewardText = unlocked ? `獲得二つ名：「${info.u}　${info.l}」` : '獲得二つ名：？？？';
-        card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-                <span class="font-black text-sm text-slate-900 leading-snug">${unlocked ? '✅' : (info.secret ? '🔒' : '⬜')} ${info.name}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                    ${info.secret ? '<span title="隠し実績" class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-300">✨</span>' : ''}
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">${unlocked ? '達成' : '未達成'}</span>
-                </div>
-            </div>
-            <div class="text-xs font-bold text-slate-700 leading-relaxed">${condText}</div>
-            <div class="text-[11px] font-black ${unlocked ? 'text-emerald-700' : 'text-slate-500'} pt-1 border-t border-slate-200/80">${rewardText}</div>
-        `;
-        listEl.appendChild(card);
-    });
-}
-
-document.getElementById('btn-open-achievements').addEventListener('click', () => {
-    renderAchievementsModal();
-    document.getElementById('achievements-modal').classList.remove('hidden');
-});
-document.getElementById('btn-close-achievements').addEventListener('click', () => document.getElementById('achievements-modal').classList.add('hidden'));
-document.getElementById('btn-story-unlock-ok').addEventListener('click', () => document.getElementById('story-unlock-modal').classList.add('hidden'));
-
-// 設定モーダル
+// ==================== 設定モーダル ====================
+const settingsModal = document.getElementById('settings-modal');
 const bgmSlider = document.getElementById('slider-bgm-volume');
 const bgmLabel = document.getElementById('bgm-volume-label');
 bgmSlider.value = Math.round(BGM.volume * 100);
 bgmLabel.textContent = `${bgmSlider.value}%`;
+document.getElementById('btn-open-settings').addEventListener('click', () => settingsModal.classList.remove('hidden'));
+document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.add('hidden'));
 bgmSlider.addEventListener('input', () => {
     bgmLabel.textContent = `${bgmSlider.value}%`;
     BGM.setVolume(Number(bgmSlider.value) / 100);
 });
-document.getElementById('btn-open-settings').addEventListener('click', () => document.getElementById('settings-modal').classList.remove('hidden'));
-document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('settings-modal').classList.add('hidden'));
+
+const resetAchModal1 = document.getElementById('reset-ach-modal-1');
+const resetAchModal2 = document.getElementById('reset-ach-modal-2');
 document.getElementById('btn-open-reset-ach-1').addEventListener('click', () => {
-    document.getElementById('settings-modal').classList.add('hidden');
-    document.getElementById('reset-ach-modal-1').classList.remove('hidden');
+    settingsModal.classList.add('hidden');
+    resetAchModal1.classList.remove('hidden');
 });
-document.getElementById('btn-reset-ach-1-cancel').addEventListener('click', () => document.getElementById('reset-ach-modal-1').classList.add('hidden'));
+document.getElementById('btn-reset-ach-1-cancel').addEventListener('click', () => {
+    resetAchModal1.classList.add('hidden');
+});
 document.getElementById('btn-reset-ach-1-next').addEventListener('click', () => {
-    document.getElementById('reset-ach-modal-1').classList.add('hidden');
-    document.getElementById('reset-ach-modal-2').classList.remove('hidden');
+    resetAchModal1.classList.add('hidden');
+    resetAchModal2.classList.remove('hidden');
 });
-document.getElementById('btn-reset-ach-2-cancel').addEventListener('click', () => document.getElementById('reset-ach-modal-2').classList.add('hidden'));
+document.getElementById('btn-reset-ach-2-cancel').addEventListener('click', () => {
+    resetAchModal2.classList.add('hidden');
+});
 document.getElementById('btn-reset-ach-2-ok').addEventListener('click', () => {
+    playerProfile.unlockedKeys = [];
     playerProfile.unlockedUppers = [...INITIAL_UPPERS];
     playerProfile.unlockedLowers = [...INITIAL_LOWERS];
-    playerProfile.unlockedKeys = [];
     playerProfile.createdTypes = [];
-    playerProfile.upper = INITIAL_UPPERS[0];
-    playerProfile.lower = INITIAL_LOWERS[0];
+    if (!INITIAL_UPPERS.includes(playerProfile.upper)) playerProfile.upper = INITIAL_UPPERS[0];
+    if (!INITIAL_LOWERS.includes(playerProfile.lower)) playerProfile.lower = INITIAL_LOWERS[0];
+    pendingStoryUnlocks = [];
+    pendingGeneralUnlocks = [];
     saveProfile();
-    document.getElementById('reset-ach-modal-2').classList.add('hidden');
-    showToast('実績と二つ名をすべて削除しました');
+    resetAchModal2.classList.add('hidden');
+    showToast('実績と獲得した二つ名をすべて削除しました');
 });
 
-// プロフィールモーダル
-let tempUpper = playerProfile.upper;
-let tempLower = playerProfile.lower;
-let pickerTarget = 'upper';
+// ==================== キャラクター図鑑ボタン ====================
+document.getElementById('btn-open-encyclopedia').addEventListener('click', () => {
+    if (!isStoryCleared()) {
+        showToast('ストーリーをクリアすると解放されるよ！');
+        return;
+    }
+    showScreen('screen-encyclopedia');
+});
+document.getElementById('btn-encyc-back-title').addEventListener('click', () => showScreen('screen-title'));
+document.getElementById('btn-encyc-detail-back').addEventListener('click', () => showScreen('screen-encyclopedia'));
 
-function updateProfilePreviewUI() {
-    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    document.getElementById('profile-preview-title').textContent = `${tempUpper} ${tempLower}`;
-    document.getElementById('profile-preview-name').textContent = nick;
-    document.getElementById('label-title-upper').textContent = tempUpper;
-    document.getElementById('label-title-lower').textContent = tempLower;
-    document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
-    document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
+// ==================== 実績一覧モーダル ====================
+const achievementsModal = document.getElementById('achievements-modal');
+function renderAchievementsList() {
+    const listEl = document.getElementById('achievements-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const entries = Object.entries(TITLE_UNLOCKS);
+    let doneCount = 0;
+    entries.forEach(([key, info]) => {
+        const unlocked = playerProfile.unlockedKeys.includes(key);
+        if (unlocked) doneCount++;
+        const card = document.createElement('div');
+        card.className = unlocked
+            ? 'border-2 border-emerald-500 bg-emerald-50 rounded-2xl p-3 flex flex-col gap-1.5 shadow-sm'
+            : 'border-2 border-slate-300 bg-slate-100 rounded-2xl p-3 flex flex-col gap-1.5 opacity-80';
+        const isSecretLocked = Boolean(info.secret && !unlocked);
+        const conditionText = isSecretLocked
+            ? `💡 ヒント：${info.hint || '？？？'}`
+            : (info.desc || '');
+        const rewardHtml = isSecretLocked
+            ? '獲得二つ名：<span class="bg-slate-200 border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-500">？？？？</span>'
+            : `獲得二つ名：<span class="bg-white border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-800">${info.u}</span> ＋ <span class="bg-white border border-slate-300 px-1.5 py-0.5 rounded font-black text-slate-800">${info.l}</span>`;
+        card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="font-arcade text-sm ${unlocked ? 'text-emerald-800' : 'text-slate-600'} leading-tight">${isSecretLocked ? '？？？' : info.name}</div>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
+                    ${unlocked ? '✅ 達成' : '未達成'}
+                </span>
+            </div>
+            <div class="text-xs font-bold ${unlocked ? 'text-slate-700' : 'text-slate-500'}">${conditionText}</div>
+            <div class="text-[11px] font-bold ${unlocked ? 'text-amber-700' : 'text-slate-500'} mt-auto pt-1 border-t border-slate-200/80">
+                ${rewardHtml}
+            </div>
+        `;
+        listEl.appendChild(card);
+    });
+    document.getElementById('ach-count-done').textContent = doneCount;
+    document.getElementById('ach-count-total').textContent = entries.length;
+    document.getElementById('ach-progress-bar').style.width = `${entries.length > 0 ? Math.round((doneCount / entries.length) * 100) : 0}%`;
+}
+document.getElementById('btn-open-achievements').addEventListener('click', () => {
+    renderAchievementsList();
+    achievementsModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-achievements').addEventListener('click', () => {
+    achievementsModal.classList.add('hidden');
+});
+
+// ==================== プロフィール編集モーダル ====================
+const profileModal = document.getElementById('profile-modal');
+const profNickInput = document.getElementById('input-profile-nickname');
+const labelUpper = document.getElementById('label-title-upper');
+const labelLower = document.getElementById('label-title-lower');
+const pickerPanel = document.getElementById('title-picker-panel');
+const pickerHeading = document.getElementById('title-picker-heading');
+const pickerGrid = document.getElementById('title-picker-grid');
+let selectedUpper = playerProfile.upper;
+let selectedLower = playerProfile.lower;
+let activePickerKind = null;
+
+function updateProfilePreview() {
+    labelUpper.textContent = selectedUpper;
+    labelLower.textContent = selectedLower;
+    document.getElementById('profile-preview-title').textContent = `${selectedUpper} ${selectedLower}`;
+    document.getElementById('profile-preview-name').textContent = profNickInput.value.trim() || 'プレイヤー';
 }
 
-function openTitlePicker(target) {
-    pickerTarget = target;
-    document.getElementById('title-picker-heading').textContent = target === 'upper' ? '上の句を選択' : '下の句を選択';
-    const grid = document.getElementById('title-picker-grid');
-    grid.innerHTML = '';
-    const list = target === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
-    list.forEach(item => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        const active = (target === 'upper' ? tempUpper : tempLower) === item;
-        b.className = `px-2 py-1.5 rounded-xl border-2 text-xs font-black truncate ${active ? 'bg-amber-400 border-slate-900 text-slate-900' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'}`;
-        b.textContent = item;
-        b.addEventListener('click', () => {
-            if (target === 'upper') tempUpper = item;
-            else tempLower = item;
-            updateProfilePreviewUI();
-            document.getElementById('title-picker-panel').classList.add('hidden');
+function openTitlePicker(kind) {
+    activePickerKind = kind;
+    pickerHeading.textContent = kind === 'upper' ? '上の句を選択' : '下の句を選択';
+    const items = kind === 'upper' ? playerProfile.unlockedUppers : playerProfile.unlockedLowers;
+    const currentVal = kind === 'upper' ? selectedUpper : selectedLower;
+    pickerGrid.innerHTML = '';
+    items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = item === currentVal;
+        btn.className = isActive
+            ? 'px-2 py-1.5 rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900 font-black text-xs text-center truncate'
+            : 'px-2 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-amber-50 text-slate-800 font-bold text-xs text-center truncate';
+        btn.textContent = item;
+        btn.addEventListener('click', () => {
+            if (kind === 'upper') selectedUpper = item;
+            else selectedLower = item;
+            updateProfilePreview();
+            pickerPanel.classList.add('hidden');
+            activePickerKind = null;
         });
-        grid.appendChild(b);
+        pickerGrid.appendChild(btn);
     });
-    document.getElementById('title-picker-panel').classList.remove('hidden');
+    pickerPanel.classList.remove('hidden');
 }
 
 document.getElementById('btn-open-profile').addEventListener('click', () => {
-    tempUpper = playerProfile.upper;
-    tempLower = playerProfile.lower;
-    document.getElementById('input-profile-nickname').value = playerProfile.nickname;
-    document.getElementById('title-picker-panel').classList.add('hidden');
-    updateProfilePreviewUI();
-    document.getElementById('profile-modal').classList.remove('hidden');
+    profNickInput.value = playerProfile.nickname;
+    selectedUpper = playerProfile.upper;
+    selectedLower = playerProfile.lower;
+    pickerPanel.classList.add('hidden');
+    activePickerKind = null;
+    document.getElementById('profile-upper-count').textContent = playerProfile.unlockedUppers.length;
+    document.getElementById('profile-lower-count').textContent = playerProfile.unlockedLowers.length;
+    updateProfilePreview();
+    profileModal.classList.remove('hidden');
 });
-document.getElementById('btn-close-profile').addEventListener('click', () => document.getElementById('profile-modal').classList.add('hidden'));
-document.getElementById('input-profile-nickname').addEventListener('input', updateProfilePreviewUI);
-document.getElementById('btn-pick-upper').addEventListener('click', () => openTitlePicker('upper'));
-document.getElementById('btn-pick-lower').addEventListener('click', () => openTitlePicker('lower'));
-document.getElementById('btn-close-title-picker').addEventListener('click', () => document.getElementById('title-picker-panel').classList.add('hidden'));
+document.getElementById('btn-pick-upper').addEventListener('click', () => {
+    if (activePickerKind === 'upper' && !pickerPanel.classList.contains('hidden')) {
+        pickerPanel.classList.add('hidden'); activePickerKind = null;
+    } else openTitlePicker('upper');
+});
+document.getElementById('btn-pick-lower').addEventListener('click', () => {
+    if (activePickerKind === 'lower' && !pickerPanel.classList.contains('hidden')) {
+        pickerPanel.classList.add('hidden'); activePickerKind = null;
+    } else openTitlePicker('lower');
+});
+document.getElementById('btn-close-title-picker').addEventListener('click', () => {
+    pickerPanel.classList.add('hidden'); activePickerKind = null;
+});
+document.getElementById('btn-close-profile').addEventListener('click', () => {
+    pickerPanel.classList.add('hidden'); profileModal.classList.add('hidden');
+});
+profNickInput.addEventListener('input', updateProfilePreview);
 document.getElementById('btn-save-profile').addEventListener('click', () => {
-    const nick = document.getElementById('input-profile-nickname').value.trim() || 'プレイヤー';
-    playerProfile.nickname = nick;
-    playerProfile.upper = tempUpper;
-    playerProfile.lower = tempLower;
+    playerProfile.nickname = profNickInput.value.trim() || 'プレイヤー';
+    playerProfile.upper = selectedUpper;
+    playerProfile.lower = selectedLower;
     saveProfile();
-    document.getElementById('profile-modal').classList.add('hidden');
+    pickerPanel.classList.add('hidden');
+    profileModal.classList.add('hidden');
     showToast('プロフィールを保存しました！');
-    checkNicknameTitle(nick);
+    checkNicknameTitle(playerProfile.nickname);
 });
 
-// ==================== 起動時プリロード ====================
 window.addEventListener('resize', () => {
     if (!document.getElementById('screen-battle').classList.contains('hidden')) resizeBattleCanvas();
 });
 
-window.onload = () => {
-    preloadAllAssets(() => {
-        showScreen('screen-title');
-    });
-};
+// 起動時に全画像をプリロードしてからタイトル画面を表示
+preloadAllAssets(() => {
+    showScreen('screen-title');
+});
 </script>
 </body>
 </html>
