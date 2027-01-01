@@ -2962,19 +2962,22 @@ class Fighter {
         } else {
             this.atkCooldown = this.type === 'punch' ? 0.25 : 0.38;
             const range = this.type === 'punch' ? 95 : 115;
-            if (opponent && opponent.hp > 0) {
-                const dx = (opponent.x + opponent.w / 2) - (this.x + this.w / 2);
-                const dy = (opponent.y + opponent.h / 2) - (this.y + this.h / 2);
+            const targets = fighters.length
+                ? fighters.filter(o => o !== this && o.hp > 0)
+                : (opponent && opponent.hp > 0 ? [opponent] : []);
+            targets.forEach(target => {
+                const dx = (target.x + target.w / 2) - (this.x + this.w / 2);
+                const dy = (target.y + target.h / 2) - (this.y + this.h / 2);
                 let inHitbox = false;
                 if (atkDir === 'right') inHitbox = dx >= 0 && dx <= range && Math.abs(dy) <= 75;
                 else if (atkDir === 'left') inHitbox = dx <= 0 && -dx <= range && Math.abs(dy) <= 75;
                 else if (atkDir === 'up') inHitbox = dy <= 0 && -dy <= range && Math.abs(dx) <= 75;
                 else if (atkDir === 'down') inHitbox = dy >= 0 && dy <= range && Math.abs(dx) <= 75;
                 if (inHitbox) {
-                    const fromFront = Math.sign(this.x - opponent.x) === opponent.facing;
-                    opponent.takeDamage(baseDmg * mult, this, fromFront);
+                    const fromFront = Math.sign(this.x - target.x) === target.facing;
+                    target.takeDamage(baseDmg * mult, this, fromFront);
                 }
-            }
+            });
         }
     }
 
@@ -2985,15 +2988,18 @@ class Fighter {
         this.specialCooldown = 1.8;
         SoundFX.playBeam();
         shake = 10;
-        if (opponent && opponent.hp > 0) {
-            const ox = opponent.x + opponent.w / 2;
-            const bx = this.x + this.w / 2;
+        const targets = fighters.length
+            ? fighters.filter(o => o !== this && o.hp > 0)
+            : (opponent && opponent.hp > 0 ? [opponent] : []);
+        const dmg = this.atk * (this.chargeTime >= 3 ? 0.30 : this.chargeTime >= 2 ? 0.20 : 0.13);
+        const bx = this.x + this.w / 2;
+        targets.forEach(target => {
+            const ox = target.x + target.w / 2;
             const inDir = this.facing === 1 ? (ox >= bx && ox - bx <= len) : (ox <= bx && bx - ox <= len);
-            if (inDir && Math.abs(opponent.y - this.y) < 70) {
-                const dmg = this.atk * (this.chargeTime >= 3 ? 0.30 : this.chargeTime >= 2 ? 0.20 : 0.13);
-                opponent.takeDamage(dmg, this, Math.sign(this.x - opponent.x) === opponent.facing);
+            if (inDir && Math.abs(target.y - this.y) < 70) {
+                target.takeDamage(dmg, this, Math.sign(this.x - target.x) === target.facing);
             }
-        }
+        });
     }
 
     takeDamage(rawDamage, attacker, fromFront) {
